@@ -1,0 +1,66 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 명령어
+
+- 개발 서버: `npm run dev`
+- 빌드 / 실행: `npm run build` / `npm run start`
+- 린트: `npm run lint` (`eslint.config.mjs`에서 `eslint-config-next/core-web-vitals`, `eslint-config-next/typescript`를 flat config로 import)
+- 타입 체크: 전용 스크립트 없음. `npx tsc --noEmit` 사용
+- 테스트: 테스트 러너가 설정되어 있지 않음. 단일 테스트 실행 방법도 없음. 테스트를 추가하기 전에 프레임워크를 먼저 정할 것
+- 환경변수: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` 필요. `.env*.local`은 gitignore 대상
+- 환경변수가 없으면 `lib/utils.ts`의 `hasEnvVars`가 false가 되어 proxy 인증 검사를 건너뛰고, 헤더에 `EnvVarWarning`을 표시함
+
+## 구조 개요
+
+루트에 `app/`, `components/`, `lib/`, `supabase/`, `docs/`가 있음. `src/` 디렉터리는 없음. 경로 별칭 `@/*`는 프로젝트 루트를 가리킴.
+
+### 요청 흐름과 세션 갱신
+
+- `proxy.ts`(Next.js 16에서 middleware 역할)가 `lib/supabase/proxy.ts`의 `updateSession`을 호출
+- `updateSession`은 매 요청마다 `auth.getClaims()`로 세션을 갱신하고 쿠키를 동기화. 비로그인 사용자는 `/auth/login`으로 리다이렉트
+- 리다이렉트 예외 경로: `/`, `/auth/*`, `/login*`. `/login`은 현재 라우트가 없음. 공개 페이지를 추가하면 이 목록을 같이 수정할 것
+- `updateSession`이 만든 `supabaseResponse`는 그대로 반환해야 함. `NextResponse.next()`로 새 응답을 만들 때 쿠키를 복사하지 않으면 세션이 어긋나 사용자가 무작위로 로그아웃됨 (파일 내 주석 참고)
+
+### Supabase 클라이언트 3종 (`lib/supabase/`)
+
+- `client.ts`: 브라우저(Client Component)용. `createBrowserClient`
+- `server.ts`: Server Component / Route Handler / Server Action용. `cookies()`를 쓰므로 `async`. 모듈 전역에 캐시하지 말고 호출할 때마다 `createClient()`를 실행할 것
+- `proxy.ts`: proxy 전용. 앱 코드에서 직접 쓰지 않음
+- 세 클라이언트 모두 `database.types.ts`의 `Database` 타입을 제네릭으로 받음
+
+### 인증 흐름
+
+- 인증 페이지: `app/auth/{login,sign-up,forgot-password,update-password,sign-up-success,error}/page.tsx`가 루트 `components/`의 `*-form.tsx`를 렌더링
+- 이메일 링크 확인: `app/auth/confirm/route.ts`가 `token_hash`와 `type`으로 `verifyOtp`를 호출한 뒤 `next` 파라미터 경로로 리다이렉트
+- 현재 사용자 확인은 `auth.getClaims()`를 사용 (`components/auth-button.tsx`, `app/protected/page.tsx`)
+- 보호 영역은 `app/protected/`. 레이아웃이 네비게이션(`AuthButton`, `DeployButton`, `ThemeSwitcher`)을 담당
+
+### DB 스키마와 권한
+
+`supabase/migrations/20261222070433_recreate_profiles_table.sql`이 현재 스키마의 전부. 테이블은 `public.profiles` 하나.
+
+- `profiles.id`는 `auth.users.id`와 1:1. 가입 시 `handle_new_user` 트리거가 행을 만들므로 클라이언트는 insert할 수 없음 (`revoke`)
+- RLS로 본인 행만 select/update 가능. update 가능한 컬럼은 `username`, `full_name`, `avatar_url`뿐 (`grant update (...)`)
+- `email`은 사용자가 수정할 수 없고, `auth.users`의 이메일이 바뀔 때 `sync_profile_email` 트리거로만 갱신
+- `username`은 `^[a-zA-Z0-9_]{3,30}$` 체크 + 소문자 기준 유니크 인덱스
+- `service_role`만 전체 권한
+- 새 테이블은 이 파일과 같은 방식으로 RLS를 켜고 `grant`를 컬럼 단위로 명시할 것
+- `lib/supabase/database.types.ts`는 스키마에서 생성되는 타입. 스키마를 바꾸면 Supabase MCP의 `generate_typescript_types`나 Supabase CLI로 다시 생성하고, 손으로 고치지 말 것
+
+### UI와 설정
+
+- shadcn/ui: `components.json`에 `new-york` 스타일, `neutral` 베이스 컬러, CSS 변수 사용. 기본 컴포넌트는 `components/ui/`에 있고, 추가는 `npx shadcn@latest add <name>`
+- 클래스 병합은 `lib/utils.ts`의 `cn()` (clsx + tailwind-merge)
+- 테마: `app/layout.tsx`의 `next-themes` ThemeProvider (class 방식). 토글은 `components/theme-switcher.tsx`
+- Tailwind CSS v3 (`tailwind.config.ts`, `tailwindcss ^3.4.1`)
+- `next.config.ts`에 `cacheComponents: true`가 켜져 있음. 동적 데이터를 읽는 컴포넌트를 `<Suspense>`로 감싸는 패턴(예: `app/protected/page.tsx`의 `UserDetails`)이 이 설정에 맞춘 것으로 보임
+
+## 작업 시 주의
+
+- `AGENTS.md`에 따라 Next.js 관련 코드를 쓰기 전에 `node_modules/next/dist/docs/`를 확인할 것. 설치 버전은 Next.js 16.5.3(`^16.5.3`)이며 학습 데이터의 Next.js와 API가 다를 수 있음
+- `next`와 `eslint-config-next`는 같은 메이저 버전(16)으로 맞춰져 있음. 업그레이드 시 두 패키지를 함께 올릴 것
+- `docs/guides/project-structure.md`는 `src/` 구조를, `docs/guides/nextjs-15.md`는 Next.js 15.5.3을 전제로 함. 현재 코드와 맞지 않으므로 판단은 실제 코드를 기준으로 할 것
+- `@supabase/ssr`, `@supabase/supabase-js`는 `latest`로 지정되어 버전이 고정되지 않음
+- 현재 `npm run lint`는 기존 코드의 에러 2건으로 실패함: `components/theme-switcher.tsx`(effect 안 동기 setState), `tailwind.config.ts`(`require()` import). 새 린트 규칙 적용에 따른 것이며 아직 수정하지 않음
