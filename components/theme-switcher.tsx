@@ -10,16 +10,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Laptop, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+// 서버 렌더링 시에는 false, 클라이언트 하이드레이션 이후에는 true를 반환해
+// 테마 값이 서버와 달라 생기는 hydration mismatch를 막는다.
+const subscribeToMount = () => () => {};
+const getMountedOnClient = () => true;
+const getMountedOnServer = () => false;
 
 const ThemeSwitcher = () => {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribeToMount,
+    getMountedOnClient,
+    getMountedOnServer,
+  );
   const { theme, setTheme } = useTheme();
-
-  // useEffect only runs on the client, so now we can safely show the UI
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!mounted) {
     return null;
