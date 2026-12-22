@@ -63,4 +63,3 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `next`와 `eslint-config-next`는 같은 메이저 버전(16)으로 맞춰져 있음. 업그레이드 시 두 패키지를 함께 올릴 것
 - `docs/guides/project-structure.md`는 `src/` 구조를, `docs/guides/nextjs-15.md`는 Next.js 15.5.3을 전제로 함. 현재 코드와 맞지 않으므로 판단은 실제 코드를 기준으로 할 것
 - `@supabase/ssr`, `@supabase/supabase-js`는 `latest`로 지정되어 버전이 고정되지 않음
-- 현재 `npm run lint`는 기존 코드의 에러 2건으로 실패함: `components/theme-switcher.tsx`(effect 안 동기 setState), `tailwind.config.ts`(`require()` import). 새 린트 규칙 적용에 따른 것이며 아직 수정하지 않음
