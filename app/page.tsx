@@ -24,7 +24,7 @@ export default function Home() {
             {!hasEnvVars ? (
               <EnvVarWarning />
             ) : (
-              <Suspense>
+              <Suspense fallback={<div className="h-9 w-40" aria-hidden />}>
                 <AuthButton />
               </Suspense>
             )}
