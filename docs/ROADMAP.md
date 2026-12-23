@@ -117,10 +117,14 @@
   - ✅ 정원(1~20명), 카풀 좌석(1~8석), 표시 이름(50자), 공지(2000자) 제한값을 한곳에 모음 (`lib/constants/limits.ts`)
   - ✅ 완료 기준: 타입 검사 통과. 화면 코드에 상태 문자열 직접 사용 없음 (화면 코드가 아직 없어 Task 005·006에서 재확인)
 
-- **Task 005: 공통 컴포넌트 골격 구성** (F001~F012)
-  - 상태 배지(응답, 송금, 이벤트 취소), 빈 상태 안내, 확인 대화상자, 복사 버튼, 로딩과 오류 표시 골격
-  - 필요한 shadcn/ui 컴포넌트는 추가 전에 목록을 보여주고 확인받음
-  - 완료 기준: 각 공통 컴포넌트가 더미 값으로 여러 상태를 보여줄 수 있다
+- **Task 005: 공통 컴포넌트 골격 구성** (F001~F012) ✅ - 완료
+  - ✅ 상태 배지(응답, 송금, 이벤트 취소) (`components/status-badge.tsx`)
+  - ✅ 빈 상태, 로딩, 오류 표시 (`components/empty-state.tsx`, `components/loading-state.tsx`, `components/error-state.tsx`)
+  - ✅ 확인 대화상자 (`components/confirm-dialog.tsx`, `@radix-ui/react-alert-dialog` 사용)
+  - ✅ 복사 버튼과 클립보드 실패 시 직접 선택 대체 표시 (`components/copy-button.tsx`)
+  - ✅ 필요한 shadcn/ui 컴포넌트는 추가 전에 목록을 보여주고 확인받음 (alert-dialog 방식 A안 승인)
+  - ✅ 완료 기준: 각 공통 컴포넌트가 더미 값으로 여러 상태를 보여줌 (임시 미리보기 페이지에서 화면 확인 후 삭제)
+  - 변경 사항 요약: `components/ui/`는 수정하지 않고 래퍼를 `components/`에 둠. 문구는 `lib/constants/ui-messages.ts`에 모음. `npm run check`는 `.claude/settings.json` 포맷과 기존 파일의 함수 길이 경고 때문에 전체 통과하지 못함 (Task 005 신규 파일은 lint, 포맷, 타입 검사 통과)
 
 ### Phase 2: UI/UX 완성 (더미 데이터 활용)
 
