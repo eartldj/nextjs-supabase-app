@@ -8,6 +8,8 @@ export default {
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './src/**/*.{js,ts,jsx,tsx,mdx}',
+    // 레이아웃 클래스 문자열을 lib/constants에 모았으므로 여기도 스캔해야 CSS가 생성된다.
+    './lib/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
     extend: {
