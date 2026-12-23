@@ -6,11 +6,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 개발 서버: `npm run dev`
 - 빌드 / 실행: `npm run build` / `npm run start`
-- 린트: `npm run lint` (`eslint.config.mjs`에서 `eslint-config-next/core-web-vitals`, `eslint-config-next/typescript`를 flat config로 import)
-- 타입 체크: 전용 스크립트 없음. `npx tsc --noEmit` 사용
+- 린트: `npm run lint` (자동 수정은 `npm run lint:fix`). `eslint.config.mjs`는 `eslint-config-next`와 `eslint-config-prettier/flat`을 import. 타입 정보가 필요한 규칙은 `*.ts`, `*.tsx`에만 적용
+- 포맷: `npm run format` / `npm run format:check`. 규칙은 `.prettierrc.json` (작은따옴표, 세미콜론 없음, 2칸, Tailwind 클래스 정렬). `*.md`와 생성 파일은 `.prettierignore`로 제외
+- 타입 체크: `npm run typecheck` (`next typegen && tsc --noEmit`)
+- 전체 검사: `npm run check` (lint + format:check + typecheck)
+- 커밋 훅: `husky` + `lint-staged`. `git commit` 때 스테이지된 파일에 `eslint --fix`와 `prettier --write`를 실행하고, TS 파일이 있으면 `npm run typecheck`를 실행. 설정은 `lint-staged.config.mjs`, `.husky/pre-commit`. `--no-verify`로 우회하지 말 것
 - 테스트: 테스트 러너가 설정되어 있지 않음. 단일 테스트 실행 방법도 없음. 테스트를 추가하기 전에 프레임워크를 먼저 정할 것
 - 환경변수: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` 필요. `.env*.local`은 gitignore 대상
 - 환경변수가 없으면 `lib/utils.ts`의 `hasEnvVars`가 false가 되어 proxy 인증 검사를 건너뛰고, 헤더에 `EnvVarWarning`을 표시함
+
+## Claude Code 설정 (`.claude/settings.json`, 팀 공유)
+
+- PostToolUse(`Edit|Write`): 편집한 파일에 `prettier --write`와 `eslint --fix`를 실행하고, 남은 오류는 Claude에게 전달 (`.claude/hooks/format-and-lint.mjs`)
+- Stop: TS 파일이 바뀐 경우에만 타입 체크 (`.claude/hooks/typecheck-on-stop.mjs`). `stop_hook_active`면 다시 막지 않음
+- deny: `.env*` 읽기·편집, force push, `--no-verify` 커밋
+- ask: `git push`, `npm install`, 재귀 삭제, Supabase MCP의 `execute_sql`, `apply_migration`, `deploy_edge_function` 등 원격 DB·배포 작업
+- 개인 설정 `.claude/settings.local.json`은 gitignore 대상이며, 프로젝트 deny와 ask가 개인 allow보다 우선
 
 ## 구조 개요
 
@@ -62,4 +73,4 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `AGENTS.md`에 따라 Next.js 관련 코드를 쓰기 전에 `node_modules/next/dist/docs/`를 확인할 것. 설치 버전은 Next.js 16.5.3(`^16.5.3`)이며 학습 데이터의 Next.js와 API가 다를 수 있음
 - `next`와 `eslint-config-next`는 같은 메이저 버전(16)으로 맞춰져 있음. 업그레이드 시 두 패키지를 함께 올릴 것
 - `docs/guides/project-structure.md`는 `src/` 구조를, `docs/guides/nextjs-15.md`는 Next.js 15.5.3을 전제로 함. 현재 코드와 맞지 않으므로 판단은 실제 코드를 기준으로 할 것
-- `@supabase/ssr`, `@supabase/supabase-js`는 `latest`로 지정되어 버전이 고정되지 않음
+- `@supabase/ssr`(`^0.12.7`), `@supabase/supabase-js`(`^2.121.0`)는 버전을 고정해 둠. 올릴 때는 `npm run check`와 로그인 흐름을 확인한 뒤 올릴 것
