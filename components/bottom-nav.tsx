@@ -6,6 +6,7 @@ import {
   BOTTOM_NAV_HEIGHT_CLASS,
   MOBILE_MAX_WIDTH_CLASS,
 } from '@/lib/constants/layout'
+import { PUBLIC_PATH_PREFIXES } from '@/lib/constants/routes'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -17,8 +18,20 @@ function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+// 비로그인 화면(랜딩, 가입·로그인, 초대 미리보기)에는 하단 메뉴를 두지 않는다.
+function isPublicPath(pathname: string): boolean {
+  return (
+    pathname === '/' ||
+    PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  )
+}
+
 export function BottomNav() {
   const pathname = usePathname()
+
+  if (isPublicPath(pathname)) {
+    return null
+  }
 
   return (
     <nav
