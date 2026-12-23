@@ -1,0 +1,18 @@
+# 의존성·빌드 산출물
+node_modules/
+.next/
+out/
+build/
+coverage/
+
+# 생성 파일 (Next.js·Supabase CLI가 다시 쓰므로 포맷 대상에서 제외)
+next-env.d.ts
+lib/supabase/database.types.ts
+package-lock.json
+
+# 로컬 전용 파일
+.claude/settings.local.json
+.playwright-mcp/
+
+# 한글 문서는 포맷 변경으로 diff가 커지는 것을 피하려고 제외
+*.md
