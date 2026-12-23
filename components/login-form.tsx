@@ -40,6 +40,8 @@ export function LoginForm({
       })
       if (error) throw error
       router.push(HOME_PATH)
+      // 로그인 상태는 헤더 서버 컴포넌트에서 읽으므로 이동 후 다시 가져온다.
+      router.refresh()
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
     } finally {
