@@ -272,7 +272,12 @@ export function buildInvitePreview(
     (candidate) => candidate.invite_code === inviteCode,
   )
   if (event) {
-    return { kind: 'event', title: event.title, startsAt: event.starts_at }
+    return {
+      kind: 'event',
+      eventId: event.id,
+      title: event.title,
+      startsAt: event.starts_at,
+    }
   }
   const isGroupCode = seed.groups.some(
     (group) => group.invite_code === inviteCode,

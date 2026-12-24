@@ -112,8 +112,10 @@ export type SettlementView = {
   account: SettlementAccount | null
 }
 
+// 비로그인에게는 이벤트 제목과 일시만 보인다. eventId는 참여 후 이벤트 상세로 이동할 때 쓴다.
 export type InvitePreview =
-  { kind: 'event'; title: string; startsAt: string } | { kind: 'group' }
+  | { kind: 'event'; eventId: string; title: string; startsAt: string }
+  | { kind: 'group' }
 
 export type AdminDashboard = {
   counts: {
