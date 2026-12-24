@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { PUBLIC_PATH_PREFIXES } from '../constants/routes'
 import { hasEnvVars } from '../utils'
 
 export async function updateSession(request: NextRequest) {
@@ -47,12 +48,13 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
 
-  if (
-    request.nextUrl.pathname !== '/' &&
-    !user &&
-    !request.nextUrl.pathname.startsWith('/login') &&
-    !request.nextUrl.pathname.startsWith('/auth')
-  ) {
+  // 공개 경로 목록은 lib/constants/routes.ts에서 관리한다. 새 공개 페이지를 추가하면 그 목록을 고친다.
+  const { pathname } = request.nextUrl
+  const isPublicPath =
+    pathname === '/' ||
+    PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+
+  if (!isPublicPath && !user) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'

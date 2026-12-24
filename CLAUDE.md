@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 커밋 훅: `husky` + `lint-staged`. `git commit` 때 스테이지된 파일에 `eslint --fix`와 `prettier --write`를 실행하고, TS 파일이 있으면 `npm run typecheck`를 실행. 설정은 `lint-staged.config.mjs`, `.husky/pre-commit`. `--no-verify`로 우회하지 말 것
 - 테스트: 테스트 러너가 설정되어 있지 않음. 단일 테스트 실행 방법도 없음. 테스트를 추가하기 전에 프레임워크를 먼저 정할 것
 - 환경변수: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` 필요. `.env*.local`은 gitignore 대상
-- 환경변수가 없으면 `lib/utils.ts`의 `hasEnvVars`가 false가 되어 proxy 인증 검사를 건너뛰고, 헤더에 `EnvVarWarning`을 표시함
+- 환경변수가 없으면 `lib/utils.ts`의 `hasEnvVars`가 false가 되어 proxy 인증 검사를 건너뜀. 별도 경고는 표시하지 않음
 
 ## Claude Code 설정 (`.claude/settings.json`, 팀 공유)
 
@@ -45,7 +45,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 인증 페이지: `app/auth/{login,sign-up,forgot-password,update-password,sign-up-success,error}/page.tsx`가 루트 `components/`의 `*-form.tsx`를 렌더링
 - 이메일 링크 확인: `app/auth/confirm/route.ts`가 `token_hash`와 `type`으로 `verifyOtp`를 호출한 뒤 `next` 파라미터 경로로 리다이렉트
-- 현재 사용자 확인은 `auth.getClaims()`를 사용 (`components/auth-button.tsx`, `lib/supabase/proxy.ts`)
+- 현재 사용자 확인은 `auth.getClaims()`를 사용 (`lib/supabase/proxy.ts`)
 - 로그인 후 영역의 임시 진입점은 `app/home/` (빈 페이지). Task 002에서 로그인 후 영역을 route group으로 재구성 예정. 네비게이션은 `AuthButton`과 `ThemeSwitcher`를 사용
 
 ### DB 스키마와 권한
@@ -64,7 +64,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - shadcn/ui: `components.json`에 `new-york` 스타일, `neutral` 베이스 컬러, CSS 변수 사용. 기본 컴포넌트는 `components/ui/`에 있고, 추가는 `npx shadcn@latest add <name>`
 - 클래스 병합은 `lib/utils.ts`의 `cn()` (clsx + tailwind-merge)
-- 테마: `app/layout.tsx`의 `next-themes` ThemeProvider (class 방식). 토글은 `components/theme-switcher.tsx`
+- 테마: `app/layout.tsx`의 `next-themes` ThemeProvider (class 방식). 테마 토글 UI는 없음(설정 화면에서 삭제됨)
 - Tailwind CSS v3 (`tailwind.config.ts`, `tailwindcss ^3.4.1`)
 - `next.config.ts`에 `cacheComponents: true`가 켜져 있음. 동적 데이터를 읽는 컴포넌트를 `<Suspense>`로 감싸는 패턴이 이 설정에 맞춘 것으로 보임 (기존 예시 `UserDetails`는 Task 001에서 삭제됨. 현재 예시는 `app/page.tsx`의 `AuthButton`)
 

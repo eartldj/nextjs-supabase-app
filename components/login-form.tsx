@@ -1,9 +1,12 @@
 'use client'
 
-import { HOME_PATH } from '@/lib/constants/routes'
-import { cn } from '@/lib/utils'
-import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+
+import {
+  AuthField,
+  AuthFormError,
+  AuthSubmitButton,
+} from '@/components/auth-form-parts'
 import {
   Card,
   CardContent,
@@ -11,98 +14,108 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import {
+  EMAIL_PLACEHOLDER,
+  LOGIN_MESSAGES,
+} from '@/lib/constants/auth-messages'
+import {
+  AUTH_FORGOT_PASSWORD_PATH,
+  AUTH_SIGN_UP_PATH,
+  buildAuthHref,
+} from '@/lib/constants/routes'
+import { useLoginForm } from '@/lib/hooks/use-login-form'
+import { cn } from '@/lib/utils'
 
-export function LoginForm({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<'div'>) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const router = useRouter()
+type LoginFormProps = React.ComponentPropsWithoutRef<'div'> & {
+  nextPath: string
+}
 
-  const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const supabase = createClient()
-    setIsLoading(true)
-    setError(null)
+type LoginState = ReturnType<typeof useLoginForm>
 
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-      if (error) throw error
-      router.push(HOME_PATH)
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'An error occurred')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+function LoginFooter({ nextPath }: { nextPath: string }) {
+  return (
+    <div className="mt-4 text-center text-sm">
+      {LOGIN_MESSAGES.SIGN_UP_PROMPT}{' '}
+      <Link
+        href={buildAuthHref(AUTH_SIGN_UP_PATH, nextPath)}
+        className="underline underline-offset-4"
+      >
+        {LOGIN_MESSAGES.SIGN_UP_LINK}
+      </Link>
+    </div>
+  )
+}
 
+function ForgotPasswordLink() {
+  return (
+    <Link
+      href={AUTH_FORGOT_PASSWORD_PATH}
+      className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
+    >
+      {LOGIN_MESSAGES.FORGOT_PASSWORD}
+    </Link>
+  )
+}
+
+function LoginInputs({ login }: { login: LoginState }) {
+  return (
+    <>
+      <AuthField
+        id="email"
+        label={LOGIN_MESSAGES.EMAIL_LABEL}
+        type="email"
+        autoComplete="email"
+        placeholder={EMAIL_PLACEHOLDER}
+        value={login.fields.email}
+        onChange={(value) => login.setField('email', value)}
+      />
+      <AuthField
+        id="password"
+        label={LOGIN_MESSAGES.PASSWORD_LABEL}
+        type="password"
+        autoComplete="current-password"
+        value={login.fields.password}
+        onChange={(value) => login.setField('password', value)}
+        labelAside={<ForgotPasswordLink />}
+      />
+    </>
+  )
+}
+
+function LoginFields({
+  login,
+  nextPath,
+}: {
+  login: LoginState
+  nextPath: string
+}) {
+  return (
+    <form onSubmit={login.submit}>
+      <div className="flex flex-col gap-6">
+        <LoginInputs login={login} />
+        <AuthFormError message={login.error} />
+        <AuthSubmitButton
+          isLoading={login.isLoading}
+          label={LOGIN_MESSAGES.SUBMIT}
+          loadingLabel={LOGIN_MESSAGES.SUBMITTING}
+        />
+      </div>
+      <LoginFooter nextPath={nextPath} />
+    </form>
+  )
+}
+
+export function LoginForm({ nextPath, className, ...props }: LoginFormProps) {
+  const login = useLoginForm(nextPath)
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account
-          </CardDescription>
+          <CardTitle className="text-2xl">{LOGIN_MESSAGES.TITLE}</CardTitle>
+          <CardDescription>{LOGIN_MESSAGES.DESCRIPTION}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLogin}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    href="/auth/forgot-password"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </Link>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Logging in...' : 'Login'}
-              </Button>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{' '}
-              <Link
-                href="/auth/sign-up"
-                className="underline underline-offset-4"
-              >
-                Sign up
-              </Link>
-            </div>
-          </form>
+          <LoginFields login={login} nextPath={nextPath} />
         </CardContent>
       </Card>
     </div>
