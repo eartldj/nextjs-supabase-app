@@ -3,15 +3,13 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
 import { useGroupForm } from '@/lib/hooks/use-group-form'
 import type { GroupFormErrors } from '@/lib/validation/group'
 
 const NAME_ID = 'group-name'
 const DESCRIPTION_ID = 'group-description'
-const TEXTAREA_CLASS =
-  'min-h-24 w-full rounded-md border border-input bg-transparent p-3 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm'
-
 function FieldError({ message }: { message: string | null }) {
   if (!message) return null
   return (
@@ -59,13 +57,12 @@ function DescriptionField({
       <Label htmlFor={DESCRIPTION_ID}>
         {GROUP_MESSAGES.NEW_DESCRIPTION_LABEL}
       </Label>
-      <textarea
+      <Textarea
         id={DESCRIPTION_ID}
         value={value}
         placeholder={GROUP_MESSAGES.NEW_DESCRIPTION_PLACEHOLDER}
         aria-invalid={error !== null}
         onChange={(event) => onChange(event.target.value)}
-        className={TEXTAREA_CLASS}
       />
       <FieldError message={error} />
     </div>
@@ -114,7 +111,7 @@ export function GroupForm() {
           {GROUP_MESSAGES.NEW_SAVE_PENDING}
         </p>
       )}
-      <Button type="submit" className="w-full">
+      <Button type="submit" size="xl">
         {GROUP_MESSAGES.NEW_SUBMIT}
       </Button>
     </form>

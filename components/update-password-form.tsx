@@ -81,7 +81,7 @@ function UpdatePasswordFields({
     <div className="flex flex-col gap-6">
       <PasswordField value={password} onChange={onPasswordChange} />
       {error && <p className="text-sm text-red-500">{error}</p>}
-      <Button type="submit" className="w-full" disabled={isLoading}>
+      <Button type="submit" size="xl" disabled={isLoading}>
         {isLoading ? 'Saving...' : 'Save new password'}
       </Button>
     </div>

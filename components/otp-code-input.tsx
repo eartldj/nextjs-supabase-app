@@ -35,7 +35,7 @@ type OtpCodeInputProps = {
 
 const FIRST_CELL_INDEX = 0
 const LAST_CELL_INDEX = OTP_LENGTH - 1
-const CELL_CLASS_NAME = 'h-12 w-10 px-0 text-center text-lg font-semibold'
+const CELL_CLASS_NAME = 'h-12 w-11 px-0 text-center text-lg font-semibold'
 
 function clampIndex(index: number): number {
   return Math.min(Math.max(index, FIRST_CELL_INDEX), LAST_CELL_INDEX)

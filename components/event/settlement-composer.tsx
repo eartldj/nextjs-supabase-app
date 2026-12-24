@@ -209,7 +209,9 @@ function SettlementForm({ candidates }: { candidates: SettlementCandidate[] }) {
           {EVENT_MESSAGES.SETTLEMENT_PENDING}
         </p>
       )}
-      <Button type="submit">{EVENT_MESSAGES.SETTLEMENT_SUBMIT}</Button>
+      <Button type="submit" size="xl">
+        {EVENT_MESSAGES.SETTLEMENT_SUBMIT}
+      </Button>
     </form>
   )
 }

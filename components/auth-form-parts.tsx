@@ -68,7 +68,7 @@ export function AuthSubmitButton({
   loadingLabel,
 }: AuthSubmitButtonProps) {
   return (
-    <Button type="submit" className="w-full" disabled={isLoading}>
+    <Button type="submit" size="xl" disabled={isLoading}>
       {isLoading ? loadingLabel : label}
     </Button>
   )

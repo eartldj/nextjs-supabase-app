@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import { useEventForm } from '@/lib/hooks/use-event-form'
 import type { EventFormErrors, EventFormInput } from '@/lib/validation/event'
@@ -40,9 +41,6 @@ const FIELDS: readonly FieldDef[] = [
   },
 ]
 
-const TEXTAREA_CLASS =
-  'min-h-24 w-full rounded-md border border-input bg-transparent p-3 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm'
-
 type FieldControlProps = {
   field: FieldDef
   value: string
@@ -57,11 +55,10 @@ function TextareaControl({
   onChange,
 }: FieldControlProps) {
   return (
-    <textarea
+    <Textarea
       id={field.key}
       value={value}
       aria-invalid={invalid}
-      className={TEXTAREA_CLASS}
       onChange={(event) => onChange(event.target.value)}
     />
   )
@@ -174,7 +171,7 @@ export function EventForm({
           {EVENT_MESSAGES.FORM_SAVE_PENDING}
         </p>
       )}
-      <Button type="submit" className="w-full">
+      <Button type="submit" size="xl">
         {submitLabel}
       </Button>
       {footer}

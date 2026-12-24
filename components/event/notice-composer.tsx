@@ -3,12 +3,10 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import { NOTICE_MAX_LENGTH } from '@/lib/constants/limits'
 import { useNoticeForm } from '@/lib/hooks/use-notice-form'
-
-const TEXTAREA_CLASS =
-  'min-h-24 w-full rounded-md border border-input bg-transparent p-3 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm'
 
 function NoticeFields({
   content,
@@ -21,12 +19,11 @@ function NoticeFields({
 }) {
   return (
     <>
-      <textarea
+      <Textarea
         aria-label={EVENT_MESSAGES.NOTICE_CONTENT_LABEL}
         value={content}
         aria-invalid={error !== null}
         onChange={(event) => onChange(event.target.value)}
-        className={TEXTAREA_CLASS}
       />
       <p className="text-xs text-muted-foreground">
         {[...content].length} / {NOTICE_MAX_LENGTH}
@@ -43,10 +40,16 @@ function NoticeFields({
 function NoticeActions({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex gap-2">
-      <Button type="submit" className="flex-1">
+      <Button type="submit" size="xl" className="flex-1">
         {EVENT_MESSAGES.NOTICE_SUBMIT}
       </Button>
-      <Button type="button" variant="outline" onClick={onClose}>
+      <Button
+        type="button"
+        variant="outline"
+        size="xl"
+        className="w-auto"
+        onClick={onClose}
+      >
         {EVENT_MESSAGES.NOTICE_CANCEL}
       </Button>
     </div>

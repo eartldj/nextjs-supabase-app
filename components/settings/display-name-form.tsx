@@ -81,7 +81,7 @@ export function DisplayNameForm({ initialName }: { initialName: string }) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
       <DisplayNameField value={name} error={error} onChange={handleChange} />
       <DisplayNameFeedback error={error} isValid={isValid} />
-      <Button type="submit" className="w-full">
+      <Button type="submit" size="xl">
         {SETTINGS_MESSAGES.SAVE}
       </Button>
     </form>

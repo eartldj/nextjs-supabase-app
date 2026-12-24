@@ -22,7 +22,7 @@ export function SearchField({
       placeholder={ADMIN_MESSAGES.SEARCH_PLACEHOLDER}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="sm:max-w-xs"
+      className="h-9 rounded-md sm:max-w-xs"
     />
   )
 }
