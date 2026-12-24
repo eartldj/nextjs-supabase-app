@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Geist } from 'next/font/google'
 import { ThemeProvider } from 'next-themes'
 import { BottomNav } from '@/components/bottom-nav'
+import { DevDataSwitch } from '@/components/dev-data-switch'
 import { SiteHeader } from '@/components/site-header'
 import {
   APP_FRAME_CLASS,
@@ -45,6 +46,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <div className={APP_FRAME_CLASS}>
+            <DevDataSwitch />
             <SiteHeader />
             <main className={PAGE_CONTENT_WITH_BOTTOM_NAV_CLASS}>
               {children}
