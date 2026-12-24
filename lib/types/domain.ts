@@ -1,12 +1,21 @@
 // 도메인 타입. 필드명은 PRD 데이터 모델과 DB 컬럼명을 따른다 (Task 012에서 생성 타입과 대조).
 // 시각은 ISO 문자열, 금액은 원 단위 정수로 다룬다.
 
+import type { UserRole } from '@/lib/constants/role'
 import type {
   EventStatus,
   RemittanceStatus,
   SettlementType,
   StoredResponseStatus,
 } from '@/lib/constants/status'
+
+// 사용자 공개 정보. 이메일은 본인 설정 화면에서만 쓰므로 여기에 넣지 않는다.
+export type Profile = {
+  id: string
+  display_name: string
+  role: UserRole
+  created_at: string
+}
 
 export type Group = {
   id: string
