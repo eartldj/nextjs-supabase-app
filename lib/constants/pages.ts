@@ -12,4 +12,5 @@ export const PAGE_TITLES = {
   EVENT_EDIT: '이벤트 수정',
   EVENT_DETAIL: '이벤트 상세',
   SETTINGS: '설정',
+  ADMIN_DASHBOARD: '관리자 대시보드',
 } as const

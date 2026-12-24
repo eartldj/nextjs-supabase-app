@@ -3,7 +3,6 @@ export const MOBILE_MAX_WIDTH_CLASS = 'max-w-[430px]'
 
 export const APP_FRAME_CLASS = `mx-auto flex min-h-screen w-full ${MOBILE_MAX_WIDTH_CLASS} flex-col border-x bg-background`
 
-export const HEADER_HEIGHT_CLASS = 'h-14'
 export const BOTTOM_NAV_HEIGHT_CLASS = 'h-16'
 
 export const PAGE_CONTENT_CLASS = 'flex flex-1 flex-col gap-6 p-4'

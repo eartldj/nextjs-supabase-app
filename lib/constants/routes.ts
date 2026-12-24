@@ -1,6 +1,12 @@
+import type { EventTabKey } from '@/lib/constants/event-tabs'
+
 // 로그인 후 기본 이동 경로. 경로 문자열을 여러 파일에 흩뜨리지 않도록 한 곳에서 관리한다.
 export const HOME_PATH = '/home'
 export const SETTINGS_PATH = '/settings'
+export const ADMIN_PATH = '/admin'
+export const ADMIN_EVENTS_PATH = '/admin/events'
+export const ADMIN_USERS_PATH = '/admin/users'
+export const ADMIN_STATS_PATH = '/admin/stats'
 export const GROUP_NEW_PATH = '/groups/new'
 export const EVENT_NEW_PATH = '/events/new'
 
@@ -20,6 +26,26 @@ export function buildInvitePath(inviteCode: string): string {
 // 이벤트 상세 경로. 이벤트 id는 URL에 들어가므로 인코딩한다.
 export function buildEventPath(eventId: string): string {
   return `/events/${encodeURIComponent(eventId)}`
+}
+
+// 이벤트 상세의 특정 탭 경로 (예: 내 홈의 송금 할 일은 정산 탭으로 보낸다)
+export function buildEventTabPath(eventId: string, tab: EventTabKey): string {
+  return `${buildEventPath(eventId)}?tab=${tab}`
+}
+
+// 모임 상세 경로. 모임 id는 URL에 들어가므로 인코딩한다.
+export function buildGroupPath(groupId: string): string {
+  return `/groups/${encodeURIComponent(groupId)}`
+}
+
+// 모임 이벤트를 만들 때 모임을 미리 정해 두는 경로 (주최자가 모임 상세에서 이동)
+export function buildEventNewPath(groupId: string): string {
+  return `${EVENT_NEW_PATH}?groupId=${encodeURIComponent(groupId)}`
+}
+
+// 이벤트 수정 경로
+export function buildEventEditPath(eventId: string): string {
+  return `${buildEventPath(eventId)}/edit`
 }
 
 // 로그인·가입 화면으로 보내며 돌아올 경로를 붙인다.

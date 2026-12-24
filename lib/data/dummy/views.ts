@@ -20,7 +20,6 @@ import {
   isUpcoming,
 } from '@/lib/data/derive'
 import type {
-  AdminDashboard,
   Attendance,
   CarpoolView,
   EventDetail,
@@ -40,8 +39,6 @@ import {
   participantIds,
 } from './access'
 import type { DummySeed } from './seed'
-
-const RECENT_EVENT_LIMIT = 5
 
 function responsesOf(seed: DummySeed, eventId: string) {
   return seed.responses.filter((response) => response.event_id === eventId)
@@ -112,6 +109,7 @@ export function buildGroupSummaries(
     .map((group) => ({
       id: group.id,
       name: group.name,
+      imageUrl: group.image_url,
       memberCount: seed.groupMembers.filter((m) => m.group_id === group.id)
         .length,
     }))
@@ -283,31 +281,4 @@ export function buildInvitePreview(
     (group) => group.invite_code === inviteCode,
   )
   return isGroupCode ? { kind: 'group' } : null
-}
-
-export function buildAdminDashboard(
-  seed: DummySeed,
-  now: Date,
-): AdminDashboard {
-  return {
-    counts: {
-      users: seed.accounts.length,
-      groups: seed.groups.length,
-      scheduledEvents: seed.events.filter(
-        (event) =>
-          event.status === EVENT_STATUS.SCHEDULED &&
-          isUpcoming(event.starts_at, now),
-      ).length,
-      unpaidItems: seed.settlementItems.filter(
-        (item) => item.status === REMITTANCE_STATUS.UNPAID,
-      ).length,
-    },
-    recentEvents: [...seed.events]
-      .sort(compareByStartDesc)
-      .slice(0, RECENT_EVENT_LIMIT),
-    users: seed.accounts.map((account) => ({
-      displayName: account.display_name,
-      createdAt: account.created_at,
-    })),
-  }
 }

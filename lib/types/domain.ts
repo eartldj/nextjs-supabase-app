@@ -7,6 +7,7 @@ import type {
   RemittanceStatus,
   SettlementType,
   StoredResponseStatus,
+  UserStatus,
 } from '@/lib/constants/status'
 
 // 사용자 공개 정보. 이메일은 본인 설정 화면에서만 쓰므로 여기에 넣지 않는다.
@@ -14,6 +15,8 @@ export type Profile = {
   id: string
   display_name: string
   role: UserRole
+  status: UserStatus
+  avatar_url: string | null
   created_at: string
 }
 
@@ -23,6 +26,8 @@ export type Group = {
   name: string
   description: string | null
   invite_code: string
+  // 모임 대표 이미지. 없으면 null이고 화면은 이름 첫 글자를 쓴다
+  image_url: string | null
   created_at: string
 }
 
@@ -45,6 +50,9 @@ export type Event = {
   capacity: number | null
   status: EventStatus
   invite_code: string
+  // 이벤트 썸네일. 없으면 null이고 화면은 대체 표시를 쓴다
+  image_url: string | null
+  created_at: string
 }
 
 export type EventResponse = {

@@ -1,9 +1,13 @@
 // 인증·초대 화면 문구. 화면 코드에 한국어를 직접 쓰지 않도록 여기에 모은다.
+import { EVENT_CAPACITY_MAX } from '@/lib/constants/limits'
 
 export const LANDING_MESSAGES = {
-  DESCRIPTION: '모임 공지, 참석 확인, 카풀, 정산을 한곳에서 관리하세요.',
+  TAGLINE:
+    '초대 링크 하나로 모임의 공지, 참석, 카풀, 정산을 한곳에서 해결하세요.',
   SIGN_UP: '가입하고 시작하기',
   LOGIN: '로그인',
+  // 정원 상한(limits.ts)과 같은 값을 쓴다
+  FOOTER: `최대 ${EVENT_CAPACITY_MAX}명 규모의 모임과 이벤트에 맞춘 모바일 우선 서비스`,
 } as const
 
 export const LOGIN_MESSAGES = {

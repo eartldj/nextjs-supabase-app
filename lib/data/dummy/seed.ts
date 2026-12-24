@@ -5,6 +5,7 @@ import {
   REMITTANCE_STATUS,
   RESPONSE_STATUS,
   SETTLEMENT_TYPE,
+  USER_STATUS,
 } from '@/lib/constants/status'
 import type {
   Carpool,
@@ -77,6 +78,28 @@ const DAY_OFFSET = {
   EARLY_RESPONSE: -2,
   PAST_RESPONSE: -8,
   NOTICE_WRITTEN: -1,
+  EVENT_1_CREATED: -12,
+  EVENT_2_CREATED: -3,
+  EVENT_3_CREATED: -20,
+} as const
+
+// 더미 이미지 경로. public/dummy/ 아래의 로컬 파일만 쓴다 (외부 주소 사용 안 함).
+export const DUMMY_IMAGE = {
+  AVATAR: {
+    host: '/dummy/avatars/host.svg',
+    attendee: '/dummy/avatars/attendee.svg',
+    maybe: '/dummy/avatars/maybe.svg',
+    silent: '/dummy/avatars/silent.svg',
+    admin: '/dummy/avatars/admin.svg',
+  } as Record<string, string>,
+  GROUP: {
+    '1': '/dummy/groups/1.svg',
+  } as Record<string, string>,
+  EVENT: {
+    '1': '/dummy/events/1.svg',
+    '2': '/dummy/events/2.svg',
+    '3': '/dummy/events/3.svg',
+  } as Record<string, string>,
 } as const
 
 function buildHostAndAttendeeAccounts(at: DayOffset): DummyAccount[] {
@@ -87,6 +110,8 @@ function buildHostAndAttendeeAccounts(at: DayOffset): DummyAccount[] {
       role: USER_ROLE.USER,
       created_at: at(DAY_OFFSET.HOST_JOINED),
       email: 'host@example.com',
+      status: USER_STATUS.ACTIVE,
+      avatar_url: DUMMY_IMAGE.AVATAR['host'],
     },
     {
       id: DUMMY_ID.USER_ATTENDEE,
@@ -94,6 +119,8 @@ function buildHostAndAttendeeAccounts(at: DayOffset): DummyAccount[] {
       role: USER_ROLE.USER,
       created_at: at(DAY_OFFSET.ATTENDEE_JOINED),
       email: 'attendee@example.com',
+      status: USER_STATUS.ACTIVE,
+      avatar_url: DUMMY_IMAGE.AVATAR['attendee'],
     },
   ]
 }
@@ -106,6 +133,8 @@ function buildMaybeAndSilentAccounts(at: DayOffset): DummyAccount[] {
       role: USER_ROLE.USER,
       created_at: at(DAY_OFFSET.MAYBE_JOINED),
       email: 'maybe@example.com',
+      status: USER_STATUS.ACTIVE,
+      avatar_url: DUMMY_IMAGE.AVATAR['maybe'],
     },
     {
       id: DUMMY_ID.USER_SILENT,
@@ -113,6 +142,8 @@ function buildMaybeAndSilentAccounts(at: DayOffset): DummyAccount[] {
       role: USER_ROLE.USER,
       created_at: at(DAY_OFFSET.SILENT_JOINED),
       email: 'silent@example.com',
+      status: USER_STATUS.SUSPENDED,
+      avatar_url: DUMMY_IMAGE.AVATAR['silent'],
     },
   ]
 }
@@ -127,6 +158,8 @@ function buildAccounts(at: DayOffset): DummyAccount[] {
       role: USER_ROLE.ADMIN,
       created_at: at(DAY_OFFSET.ADMIN_JOINED),
       email: 'admin@example.com',
+      status: USER_STATUS.ACTIVE,
+      avatar_url: DUMMY_IMAGE.AVATAR['admin'],
     },
   ]
 }
@@ -139,6 +172,7 @@ function buildGroups(at: DayOffset): Group[] {
       name: '주말 러닝 모임',
       description: '매주 토요일 아침 한강에서 가볍게 달려요',
       invite_code: 'DUMMYGRP1',
+      image_url: DUMMY_IMAGE.GROUP['1'],
       created_at: at(DAY_OFFSET.GROUP_CREATED),
     },
   ]
@@ -157,33 +191,42 @@ function buildGroupMembers(at: DayOffset): GroupMember[] {
   }))
 }
 
+function buildGroupUpcomingEvent(at: DayOffset): Event {
+  return {
+    id: DUMMY_ID.EVENT_GROUP_UPCOMING,
+    group_id: DUMMY_ID.GROUP_RUNNING,
+    host_id: DUMMY_ID.USER_HOST,
+    title: '토요일 아침 러닝',
+    starts_at: at(DAY_OFFSET.UPCOMING_GROUP_EVENT),
+    location: '한강공원 반포지구',
+    description: '5km 가볍게 달린 뒤 간단히 식사해요',
+    capacity: 5,
+    status: EVENT_STATUS.SCHEDULED,
+    invite_code: 'DUMMYEVT1',
+    image_url: DUMMY_IMAGE.EVENT['1'],
+    created_at: at(DAY_OFFSET.EVENT_1_CREATED),
+  }
+}
+
+function buildSoloUpcomingEvent(at: DayOffset): Event {
+  return {
+    id: DUMMY_ID.EVENT_SOLO_UPCOMING,
+    group_id: null,
+    host_id: DUMMY_ID.USER_HOST,
+    title: '친구 저녁 모임',
+    starts_at: at(DAY_OFFSET.UPCOMING_SOLO_EVENT),
+    location: '합정역 근처',
+    description: null,
+    capacity: null,
+    status: EVENT_STATUS.SCHEDULED,
+    invite_code: 'DUMMYEVT2',
+    image_url: DUMMY_IMAGE.EVENT['2'],
+    created_at: at(DAY_OFFSET.EVENT_2_CREATED),
+  }
+}
+
 function buildUpcomingEvents(at: DayOffset): Event[] {
-  return [
-    {
-      id: DUMMY_ID.EVENT_GROUP_UPCOMING,
-      group_id: DUMMY_ID.GROUP_RUNNING,
-      host_id: DUMMY_ID.USER_HOST,
-      title: '토요일 아침 러닝',
-      starts_at: at(DAY_OFFSET.UPCOMING_GROUP_EVENT),
-      location: '한강공원 반포지구',
-      description: '5km 가볍게 달린 뒤 간단히 식사해요',
-      capacity: 5,
-      status: EVENT_STATUS.SCHEDULED,
-      invite_code: 'DUMMYEVT1',
-    },
-    {
-      id: DUMMY_ID.EVENT_SOLO_UPCOMING,
-      group_id: null,
-      host_id: DUMMY_ID.USER_HOST,
-      title: '친구 저녁 모임',
-      starts_at: at(DAY_OFFSET.UPCOMING_SOLO_EVENT),
-      location: '합정역 근처',
-      description: null,
-      capacity: null,
-      status: EVENT_STATUS.SCHEDULED,
-      invite_code: 'DUMMYEVT2',
-    },
-  ]
+  return [buildGroupUpcomingEvent(at), buildSoloUpcomingEvent(at)]
 }
 
 function buildEvents(at: DayOffset): Event[] {
@@ -200,6 +243,8 @@ function buildEvents(at: DayOffset): Event[] {
       capacity: null,
       status: EVENT_STATUS.SCHEDULED,
       invite_code: 'DUMMYEVT3',
+      image_url: DUMMY_IMAGE.EVENT['3'],
+      created_at: at(DAY_OFFSET.EVENT_3_CREATED),
     },
   ]
 }

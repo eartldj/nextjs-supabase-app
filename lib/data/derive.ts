@@ -1,5 +1,11 @@
 // 화면에 필요한 파생 값. DB 저장 값이 아니라 응답·좌석 기록에서 계산한다.
-import { RESPONSE_STATUS, type ResponseStatus } from '@/lib/constants/status'
+import {
+  EVENT_PHASE,
+  EVENT_STATUS,
+  RESPONSE_STATUS,
+  type EventPhase,
+  type ResponseStatus,
+} from '@/lib/constants/status'
 import type { Event, EventResponse } from '@/lib/types/domain'
 
 // 응답 기록이 없으면 미응답으로 파생한다 (DB에는 미응답을 저장하지 않음)
@@ -43,4 +49,12 @@ export function compareByStartAsc(a: Event, b: Event): number {
 
 export function compareByStartDesc(a: Event, b: Event): number {
   return compareByStartAsc(b, a)
+}
+
+// 관리자 집계용 이벤트 단계. 취소는 상태가 우선이고, 나머지는 시작 시각으로 예정·종료를 나눈다.
+export function getEventPhase(event: Event, now: Date): EventPhase {
+  if (event.status === EVENT_STATUS.CANCELLED) return EVENT_PHASE.CANCELLED
+  return isUpcoming(event.starts_at, now)
+    ? EVENT_PHASE.UPCOMING
+    : EVENT_PHASE.PAST
 }

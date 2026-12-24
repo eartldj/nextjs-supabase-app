@@ -1,6 +1,12 @@
 // 더미 데이터 구현. 화면은 이 파일을 직접 import하지 않고 lib/data/repository.ts의 타입만 쓴다.
 import type { DataRepository } from '@/lib/data/repository'
 import {
+  buildAdminDashboard,
+  buildAdminEventRows,
+  buildAdminStats,
+  buildAdminUserRows,
+} from './admin-views'
+import {
   canManageEvent,
   canViewEvent,
   findAccount,
@@ -9,7 +15,6 @@ import {
   isGroupMember,
 } from './access'
 import {
-  buildAdminDashboard,
   buildAttendance,
   buildCarpoolViews,
   buildEventDetail,
@@ -111,27 +116,58 @@ function createCarpoolAndSettlementMethods(
 
 function createAccountAndInviteMethods(
   seed: DummySeed,
-  now: Clock,
 ): Pick<
   DataRepository,
-  'getAdminDashboard' | 'getOwnSettings' | 'getInvitePreview'
+  'getOwnSettings' | 'getInvitePreview' | 'getViewerRole'
 > {
   return {
     async getInvitePreview(inviteCode) {
       return buildInvitePreview(seed, inviteCode)
     },
 
-    async getAdminDashboard(viewerId) {
-      if (!isAdmin(seed, viewerId)) return null
-      return buildAdminDashboard(seed, now())
+    async getViewerRole(viewerId) {
+      if (viewerId === null) return null
+      return findAccount(seed, viewerId)?.role ?? null
     },
 
     async getOwnSettings(viewerId) {
       if (viewerId === null) return null
       const account = findAccount(seed, viewerId)
       return account
-        ? { displayName: account.display_name, email: account.email }
+        ? {
+            displayName: account.display_name,
+            email: account.email,
+            avatarUrl: account.avatar_url,
+          }
         : null
+    },
+  }
+}
+
+// 관리자 화면 데이터. 호출자가 관리자가 아니면 모두 null이다 (관리자 여부는 저장소가 판단한다).
+function createAdminMethods(
+  seed: DummySeed,
+  now: Clock,
+): Pick<
+  DataRepository,
+  'getAdminDashboard' | 'listAdminEvents' | 'listAdminUsers' | 'getAdminStats'
+> {
+  return {
+    async getAdminDashboard(viewerId) {
+      if (!isAdmin(seed, viewerId)) return null
+      return buildAdminDashboard(seed, now(), viewerId)
+    },
+    async listAdminEvents(viewerId) {
+      if (!isAdmin(seed, viewerId)) return null
+      return buildAdminEventRows(seed, now())
+    },
+    async listAdminUsers(viewerId) {
+      if (!isAdmin(seed, viewerId)) return null
+      return buildAdminUserRows(seed, viewerId)
+    },
+    async getAdminStats(viewerId) {
+      if (!isAdmin(seed, viewerId)) return null
+      return buildAdminStats(seed, now())
     },
   }
 }
@@ -146,6 +182,7 @@ export function createDummyRepository(
     ...createHomeAndGroupMethods(seed, now),
     ...createEventMethods(seed),
     ...createCarpoolAndSettlementMethods(seed),
-    ...createAccountAndInviteMethods(seed, now),
+    ...createAccountAndInviteMethods(seed),
+    ...createAdminMethods(seed, now),
   }
 }

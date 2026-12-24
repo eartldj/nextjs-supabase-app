@@ -13,3 +13,14 @@ export const CARPOOL_SEAT_MAX = 8
 
 // 공지 글자 수. 상한은 확정값 2000자
 export const NOTICE_MAX_LENGTH = 2000
+
+// 모임 이름과 소개 글자 수 (확정: 이름 50자, 소개 500자)
+export const GROUP_NAME_MAX_LENGTH = 50
+export const GROUP_DESCRIPTION_MAX_LENGTH = 500
+
+// 이벤트 제목·장소·설명, 정산 항목 이름과 총액 제한 (확정값)
+export const EVENT_TITLE_MAX_LENGTH = 50
+export const EVENT_LOCATION_MAX_LENGTH = 100
+export const EVENT_DESCRIPTION_MAX_LENGTH = 500
+export const SETTLEMENT_TITLE_MAX_LENGTH = 50
+export const SETTLEMENT_TOTAL_MAX_AMOUNT = 10000000

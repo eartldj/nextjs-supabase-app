@@ -64,3 +64,25 @@ export const REMITTANCE_STATUS_LABELS: Record<RemittanceStatus, string> = {
   [REMITTANCE_STATUS.SENT]: '송금했어요',
   [REMITTANCE_STATUS.CONFIRMED]: '확인',
 }
+
+// 사용자 계정 상태. 정지된 계정은 서비스 로그인이 막힌다 (관리자가 정지·해제, 본인은 변경 불가).
+export const USER_STATUS = {
+  ACTIVE: 'active',
+  SUSPENDED: 'suspended',
+} as const
+
+export type UserStatus = (typeof USER_STATUS)[keyof typeof USER_STATUS]
+
+export const USER_STATUS_LABELS: Record<UserStatus, string> = {
+  [USER_STATUS.ACTIVE]: '정상',
+  [USER_STATUS.SUSPENDED]: '정지',
+}
+
+// 관리자 집계용 이벤트 단계. 예정이면서 시작 시각이 지난 이벤트는 종료로 본다.
+export const EVENT_PHASE = {
+  UPCOMING: 'upcoming',
+  PAST: 'past',
+  CANCELLED: 'cancelled',
+} as const
+
+export type EventPhase = (typeof EVENT_PHASE)[keyof typeof EVENT_PHASE]
