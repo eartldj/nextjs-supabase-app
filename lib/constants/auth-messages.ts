@@ -1,5 +1,61 @@
 // 인증·초대 화면 문구. 화면 코드에 한국어를 직접 쓰지 않도록 여기에 모은다.
 
+export const LANDING_MESSAGES = {
+  DESCRIPTION: '모임 공지, 참석 확인, 카풀, 정산을 한곳에서 관리하세요.',
+  SIGN_UP: '가입하고 시작하기',
+  LOGIN: '로그인',
+} as const
+
+export const LOGIN_MESSAGES = {
+  TITLE: '로그인',
+  DESCRIPTION: '가입한 이메일과 비밀번호를 입력해 주세요.',
+  EMAIL_LABEL: '이메일',
+  PASSWORD_LABEL: '비밀번호',
+  FORGOT_PASSWORD: '비밀번호를 잊으셨나요?',
+  SUBMIT: '로그인',
+  SUBMITTING: '로그인하는 중입니다',
+  FAILED: '이메일 또는 비밀번호를 확인해 주세요.',
+  SIGN_UP_PROMPT: '아직 계정이 없으신가요?',
+  SIGN_UP_LINK: '가입하기',
+} as const
+
+export const SIGN_UP_MESSAGES = {
+  TITLE: '가입',
+  DESCRIPTION: '이메일과 비밀번호로 계정을 만들어요.',
+  EMAIL_LABEL: '이메일',
+  PASSWORD_LABEL: '비밀번호',
+  REPEAT_PASSWORD_LABEL: '비밀번호 확인',
+  SUBMIT: '가입하기',
+  SUBMITTING: '가입하는 중입니다',
+  PASSWORD_MISMATCH: '비밀번호가 서로 달라요.',
+  FAILED: '가입할 수 없어요. 잠시 후 다시 시도해 주세요.',
+  LOGIN_PROMPT: '이미 계정이 있으신가요?',
+  LOGIN_LINK: '로그인',
+} as const
+
+export const FORGOT_PASSWORD_MESSAGES = {
+  TITLE: '비밀번호 찾기',
+  DESCRIPTION: '가입한 이메일을 입력하면 재설정 메일을 보내 드려요.',
+  EMAIL_LABEL: '이메일',
+  SUBMIT: '재설정 메일 보내기',
+  SUBMITTING: '보내는 중입니다',
+  FAILED: '메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요.',
+  SENT_TITLE: '메일을 확인해 주세요',
+  SENT_DESCRIPTION: '가입한 이메일이라면 비밀번호 재설정 메일이 도착합니다.',
+  LOGIN_PROMPT: '로그인 화면으로 돌아갈까요?',
+  LOGIN_LINK: '로그인',
+} as const
+
+// 이메일 입력 칸 안내 문구 (입력 예시)
+export const EMAIL_PLACEHOLDER = 'name@example.com'
+
+// 실패 원인은 콘솔에만 남기고 화면에는 고정 문구만 보여 준다. 가입 여부가 드러나지 않도록 한다.
+export const AUTH_LOG_MESSAGES = {
+  LOGIN_FAILED: '로그인 요청이 실패했습니다',
+  SIGN_UP_FAILED: '가입 요청이 실패했습니다',
+  FORGOT_PASSWORD_FAILED: '비밀번호 재설정 메일 요청이 실패했습니다',
+} as const
+
 export const VERIFY_MESSAGES = {
   TITLE: '가입 코드 입력',
   DESCRIPTION: '이메일로 받은 6자리 코드를 입력해 주세요.',

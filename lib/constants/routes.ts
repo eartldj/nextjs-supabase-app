@@ -9,6 +9,7 @@ export const AUTH_LOGIN_PATH = '/auth/login'
 export const AUTH_SIGN_UP_PATH = '/auth/sign-up'
 export const AUTH_VERIFY_PATH = '/auth/verify'
 export const AUTH_FORGOT_PASSWORD_PATH = '/auth/forgot-password'
+export const AUTH_UPDATE_PASSWORD_PATH = '/auth/update-password'
 const INVITE_PATH_PREFIX = '/invite/'
 
 // 초대 링크 경로. 코드는 URL에 들어가므로 인코딩한다.

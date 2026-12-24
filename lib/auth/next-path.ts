@@ -11,3 +11,8 @@ export function toSafeNextPath(value: string | null | undefined): string {
   if (value.startsWith(BACKSLASH_PREFIX)) return HOME_PATH
   return value
 }
+
+// searchParams의 next 값은 같은 이름이 여러 번 오면 배열이 된다. 첫 값만 쓴다.
+export function readNextParam(next: string | string[] | undefined): string {
+  return toSafeNextPath(Array.isArray(next) ? next[0] : next)
+}
