@@ -1,8 +1,12 @@
 'use client'
 
-import { cn } from '@/lib/utils'
-import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+
+import {
+  AuthField,
+  AuthFormError,
+  AuthSubmitButton,
+} from '@/components/auth-form-parts'
 import {
   Card,
   CardContent,
@@ -10,95 +14,84 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import Link from 'next/link'
-import { useState } from 'react'
+import {
+  EMAIL_PLACEHOLDER,
+  FORGOT_PASSWORD_MESSAGES,
+} from '@/lib/constants/auth-messages'
+import { AUTH_LOGIN_PATH } from '@/lib/constants/routes'
+import { useForgotPasswordForm } from '@/lib/hooks/use-forgot-password-form'
+import { cn } from '@/lib/utils'
+
+type ForgotPasswordFormProps = React.ComponentPropsWithoutRef<'div'>
+
+type ForgotState = ReturnType<typeof useForgotPasswordForm>
+
+function SentCard() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-2xl">
+          {FORGOT_PASSWORD_MESSAGES.SENT_TITLE}
+        </CardTitle>
+        <CardDescription>
+          {FORGOT_PASSWORD_MESSAGES.SENT_DESCRIPTION}
+        </CardDescription>
+      </CardHeader>
+    </Card>
+  )
+}
+
+function ForgotFields({ forgot }: { forgot: ForgotState }) {
+  return (
+    <form onSubmit={forgot.submit}>
+      <div className="flex flex-col gap-6">
+        <AuthField
+          id="email"
+          label={FORGOT_PASSWORD_MESSAGES.EMAIL_LABEL}
+          type="email"
+          autoComplete="email"
+          placeholder={EMAIL_PLACEHOLDER}
+          value={forgot.email}
+          onChange={forgot.setEmail}
+        />
+        <AuthFormError message={forgot.error} />
+        <AuthSubmitButton
+          isLoading={forgot.isLoading}
+          label={FORGOT_PASSWORD_MESSAGES.SUBMIT}
+          loadingLabel={FORGOT_PASSWORD_MESSAGES.SUBMITTING}
+        />
+      </div>
+      <div className="mt-4 text-center text-sm">
+        {FORGOT_PASSWORD_MESSAGES.LOGIN_PROMPT}{' '}
+        <Link href={AUTH_LOGIN_PATH} className="underline underline-offset-4">
+          {FORGOT_PASSWORD_MESSAGES.LOGIN_LINK}
+        </Link>
+      </div>
+    </form>
+  )
+}
 
 export function ForgotPasswordForm({
   className,
   ...props
-}: React.ComponentPropsWithoutRef<'div'>) {
-  const [email, setEmail] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-
-  const handleForgotPassword = async (
-    e: React.SubmitEvent<HTMLFormElement>,
-  ) => {
-    e.preventDefault()
-    const supabase = createClient()
-    setIsLoading(true)
-    setError(null)
-
-    try {
-      // The url which will be included in the email. This URL needs to be configured in your redirect URLs in the Supabase dashboard at https://supabase.com/dashboard/project/_/auth/url-configuration
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/update-password`,
-      })
-      if (error) throw error
-      setSuccess(true)
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'An error occurred')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
+}: ForgotPasswordFormProps) {
+  const forgot = useForgotPasswordForm()
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
-      {success ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive
-              a password reset email.
-            </p>
-          </CardContent>
-        </Card>
+      {forgot.isSent ? (
+        <SentCard />
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Reset Your Password</CardTitle>
+            <CardTitle className="text-2xl">
+              {FORGOT_PASSWORD_MESSAGES.TITLE}
+            </CardTitle>
             <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your
-              password
+              {FORGOT_PASSWORD_MESSAGES.DESCRIPTION}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleForgotPassword}>
-              <div className="flex flex-col gap-6">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="m@example.com"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Sending...' : 'Send reset email'}
-                </Button>
-              </div>
-              <div className="mt-4 text-center text-sm">
-                Already have an account?{' '}
-                <Link
-                  href="/auth/login"
-                  className="underline underline-offset-4"
-                >
-                  Login
-                </Link>
-              </div>
-            </form>
+            <ForgotFields forgot={forgot} />
           </CardContent>
         </Card>
       )}

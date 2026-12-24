@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 
 import { LoadingState } from '@/components/loading-state'
 import { VerifyCodeForm } from '@/components/verify-code-form'
-import { toSafeNextPath } from '@/lib/auth/next-path'
+import { readNextParam } from '@/lib/auth/next-path'
 
 type VerifyCodePageProps = {
   searchParams: Promise<{ next?: string | string[] }>
@@ -11,8 +11,7 @@ type VerifyCodePageProps = {
 // searchParams는 요청 시점에만 읽히므로 Suspense 안에서 읽는다 (cacheComponents 설정).
 async function VerifyCodeContent({ searchParams }: VerifyCodePageProps) {
   const { next } = await searchParams
-  const nextValue = Array.isArray(next) ? next[0] : next
-  return <VerifyCodeForm nextPath={toSafeNextPath(nextValue)} />
+  return <VerifyCodeForm nextPath={readNextParam(next)} />
 }
 
 export default function VerifyCodePage(props: VerifyCodePageProps) {

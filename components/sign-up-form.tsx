@@ -1,9 +1,12 @@
 'use client'
 
-import { HOME_PATH } from '@/lib/constants/routes'
-import { cn } from '@/lib/utils'
-import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+
+import {
+  AuthField,
+  AuthFormError,
+  AuthSubmitButton,
+} from '@/components/auth-form-parts'
 import {
   Card,
   CardContent,
@@ -11,109 +14,122 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import {
+  EMAIL_PLACEHOLDER,
+  SIGN_UP_MESSAGES,
+} from '@/lib/constants/auth-messages'
+import { AUTH_LOGIN_PATH, buildAuthHref } from '@/lib/constants/routes'
+import { useSignUpForm } from '@/lib/hooks/use-sign-up-form'
+import { cn } from '@/lib/utils'
 
-export function SignUpForm({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<'div'>) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [repeatPassword, setRepeatPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const router = useRouter()
+type SignUpFormProps = React.ComponentPropsWithoutRef<'div'> & {
+  nextPath: string
+}
 
-  const handleSignUp = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const supabase = createClient()
-    setIsLoading(true)
-    setError(null)
+type SignUpState = ReturnType<typeof useSignUpForm>
 
-    if (password !== repeatPassword) {
-      setError('Passwords do not match')
-      setIsLoading(false)
-      return
-    }
+function SignUpFooter({ nextPath }: { nextPath: string }) {
+  return (
+    <div className="mt-4 text-center text-sm">
+      {SIGN_UP_MESSAGES.LOGIN_PROMPT}{' '}
+      <Link
+        href={buildAuthHref(AUTH_LOGIN_PATH, nextPath)}
+        className="underline underline-offset-4"
+      >
+        {SIGN_UP_MESSAGES.LOGIN_LINK}
+      </Link>
+    </div>
+  )
+}
 
-    try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}${HOME_PATH}`,
-        },
-      })
-      if (error) throw error
-      router.push('/auth/sign-up-success')
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'An error occurred')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+type SignUpFieldKey = 'email' | 'password' | 'repeatPassword'
 
+// 입력 칸 순서와 속성. 화면 구조는 이 표를 따라 그린다.
+const SIGN_UP_FIELDS: {
+  key: SignUpFieldKey
+  id: string
+  label: string
+  type: 'email' | 'password'
+  autoComplete: string
+  placeholder?: string
+}[] = [
+  {
+    key: 'email',
+    id: 'email',
+    label: SIGN_UP_MESSAGES.EMAIL_LABEL,
+    type: 'email',
+    autoComplete: 'email',
+    placeholder: EMAIL_PLACEHOLDER,
+  },
+  {
+    key: 'password',
+    id: 'password',
+    label: SIGN_UP_MESSAGES.PASSWORD_LABEL,
+    type: 'password',
+    autoComplete: 'new-password',
+  },
+  {
+    key: 'repeatPassword',
+    id: 'repeat-password',
+    label: SIGN_UP_MESSAGES.REPEAT_PASSWORD_LABEL,
+    type: 'password',
+    autoComplete: 'new-password',
+  },
+]
+
+function SignUpInputs({ signUp }: { signUp: SignUpState }) {
+  return (
+    <>
+      {SIGN_UP_FIELDS.map((field) => (
+        <AuthField
+          key={field.id}
+          id={field.id}
+          label={field.label}
+          type={field.type}
+          autoComplete={field.autoComplete}
+          placeholder={field.placeholder}
+          value={signUp.fields[field.key]}
+          onChange={(value) => signUp.setField(field.key, value)}
+        />
+      ))}
+    </>
+  )
+}
+
+function SignUpFields({
+  signUp,
+  nextPath,
+}: {
+  signUp: SignUpState
+  nextPath: string
+}) {
+  return (
+    <form onSubmit={signUp.submit}>
+      <div className="flex flex-col gap-6">
+        <SignUpInputs signUp={signUp} />
+        <AuthFormError message={signUp.error} />
+        <AuthSubmitButton
+          isLoading={signUp.isLoading}
+          label={SIGN_UP_MESSAGES.SUBMIT}
+          loadingLabel={SIGN_UP_MESSAGES.SUBMITTING}
+        />
+      </div>
+      <SignUpFooter nextPath={nextPath} />
+    </form>
+  )
+}
+
+export function SignUpForm({ nextPath, className, ...props }: SignUpFormProps) {
+  const signUp = useSignUpForm(nextPath)
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Sign up</CardTitle>
-          <CardDescription>Create a new account</CardDescription>
+          <CardTitle className="text-2xl">{SIGN_UP_MESSAGES.TITLE}</CardTitle>
+          <CardDescription>{SIGN_UP_MESSAGES.DESCRIPTION}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSignUp}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="repeat-password">Repeat Password</Label>
-                </div>
-                <Input
-                  id="repeat-password"
-                  type="password"
-                  required
-                  value={repeatPassword}
-                  onChange={(e) => setRepeatPassword(e.target.value)}
-                />
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Creating an account...' : 'Sign up'}
-              </Button>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              Already have an account?{' '}
-              <Link href="/auth/login" className="underline underline-offset-4">
-                Login
-              </Link>
-            </div>
-          </form>
+          <SignUpFields signUp={signUp} nextPath={nextPath} />
         </CardContent>
       </Card>
     </div>
