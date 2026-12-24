@@ -17,6 +17,11 @@ export function buildInvitePath(inviteCode: string): string {
   return `${INVITE_PATH_PREFIX}${encodeURIComponent(inviteCode)}`
 }
 
+// 이벤트 상세 경로. 이벤트 id는 URL에 들어가므로 인코딩한다.
+export function buildEventPath(eventId: string): string {
+  return `/events/${encodeURIComponent(eventId)}`
+}
+
 // 로그인·가입 화면으로 보내며 돌아올 경로를 붙인다.
 // Task 013에서 복귀 경로는 URL 대신 httpOnly 쿠키로 옮기므로, 이 함수만 고치면 된다.
 export function buildAuthHref(authPath: string, nextPath?: string): string {
