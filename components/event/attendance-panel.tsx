@@ -1,3 +1,5 @@
+import { User, Users } from 'lucide-react'
+
 import { AccessDenied } from '@/components/access-denied'
 import { UnansweredCopy } from '@/components/event/unanswered-copy'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
@@ -21,6 +23,25 @@ const STATUS_ORDER: ResponseStatus[] = [
   RESPONSE_STATUS.UNANSWERED,
 ]
 
+// 응답 종류 옆에 사람 아이콘과 인원수를 함께 보여 준다.
+function StatusHeading({
+  status,
+  count,
+}: {
+  status: ResponseStatus
+  count: number
+}) {
+  return (
+    <h3 className="flex items-center gap-1.5 text-sm font-medium">
+      <Users aria-hidden className="size-4 text-muted-foreground" />
+      <span>
+        {RESPONSE_STATUS_LABELS[status]} {count}
+        {EVENT_MESSAGES.ATTENDANCE_COUNT_SUFFIX}
+      </span>
+    </h3>
+  )
+}
+
 function StatusGroup({
   status,
   rows,
@@ -31,17 +52,18 @@ function StatusGroup({
   const members = rows.filter((row) => row.status === status)
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">
-        {RESPONSE_STATUS_LABELS[status]} {members.length}
-        {EVENT_MESSAGES.ATTENDANCE_COUNT_SUFFIX}
-      </h3>
+      <StatusHeading status={status} count={members.length} />
       {members.length > 0 && (
         <ul className="flex flex-wrap gap-2 text-sm">
           {members.map((row) => (
             <li
               key={row.userId}
-              className="max-w-full break-all rounded-md border px-2 py-1"
+              className="flex max-w-full items-center gap-1 break-all rounded-md border px-2 py-1"
             >
+              <User
+                aria-hidden
+                className="size-3.5 shrink-0 text-muted-foreground"
+              />
               {row.displayName}
             </li>
           ))}
