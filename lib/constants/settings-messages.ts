@@ -7,7 +7,7 @@ export const SETTINGS_MESSAGES = {
   SAVE: '저장',
   SAVE_DONE: '입력한 내용을 확인했어요.',
   SAVE_PENDING: '실제 저장은 설정 저장 단계(Task 026)에서 연결돼요.',
-  EMAIL_LABEL: '이메일',
-  EMAIL_HELP: '이메일은 바꿀 수 없어요.',
-  LOGOUT_SECTION: '계정',
+  JOINED_SUFFIX: '가입',
+  PROFILE_EDIT_TITLE: '프로필 편집',
+  LOGOUT: '로그아웃',
 } as const

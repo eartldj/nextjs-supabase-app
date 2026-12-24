@@ -1,6 +1,6 @@
+import { ChevronRight, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 
-import { Button } from '@/components/ui/button'
 import { ADMIN_MESSAGES } from '@/lib/constants/admin-messages'
 import { ADMIN_PATH } from '@/lib/constants/routes'
 import { USER_ROLE } from '@/lib/constants/role'
@@ -13,13 +13,10 @@ export async function AdminEntry() {
   if (role !== USER_ROLE.ADMIN) return null
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-semibold">
-        {ADMIN_MESSAGES.ADMIN_ENTRY_TITLE}
-      </h2>
-      <Button asChild variant="outline" className="self-start">
-        <Link href={ADMIN_PATH}>{ADMIN_MESSAGES.ADMIN_ENTRY_LABEL}</Link>
-      </Button>
-    </section>
+    <Link href={ADMIN_PATH} className="flex h-14 items-center gap-3 text-base">
+      <ShieldCheck aria-hidden className="size-5" />
+      <span className="flex-1">{ADMIN_MESSAGES.ADMIN_ENTRY_LABEL}</span>
+      <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+    </Link>
   )
 }

@@ -138,6 +138,7 @@ function createAccountAndInviteMethods(
             displayName: account.display_name,
             email: account.email,
             avatarUrl: account.avatar_url,
+            joinedAt: account.created_at,
           }
         : null
     },

@@ -64,7 +64,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - shadcn/ui: `components.json`에 `new-york` 스타일, `neutral` 베이스 컬러, CSS 변수 사용. 기본 컴포넌트는 `components/ui/`에 있고, 추가는 `npx shadcn@latest add <name>`
 - 클래스 병합은 `lib/utils.ts`의 `cn()` (clsx + tailwind-merge)
-- 테마: `app/layout.tsx`의 `next-themes` ThemeProvider (class 방식). 토글은 `components/theme-switcher.tsx`
+- 테마: `app/layout.tsx`의 `next-themes` ThemeProvider (class 방식). 테마 토글 UI는 없음(설정 화면에서 삭제됨)
 - Tailwind CSS v3 (`tailwind.config.ts`, `tailwindcss ^3.4.1`)
 - `next.config.ts`에 `cacheComponents: true`가 켜져 있음. 동적 데이터를 읽는 컴포넌트를 `<Suspense>`로 감싸는 패턴이 이 설정에 맞춘 것으로 보임 (기존 예시 `UserDetails`는 Task 001에서 삭제됨. 현재 예시는 `app/page.tsx`의 `AuthButton`)
 

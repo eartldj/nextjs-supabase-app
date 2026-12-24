@@ -193,6 +193,8 @@ export type OwnSettings = {
   displayName: string
   email: string
   avatarUrl: string | null
+  // 가입일 (ISO 문자열)
+  joinedAt: string
 }
 
 export type DataRepository = {
