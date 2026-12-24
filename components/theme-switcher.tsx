@@ -8,7 +8,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Laptop, Moon, Sun } from 'lucide-react'
+import { Laptop, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useSyncExternalStore } from 'react'
 
@@ -18,66 +18,70 @@ const subscribeToMount = () => () => {}
 const getMountedOnClient = () => true
 const getMountedOnServer = () => false
 
+const ICON_SIZE = 16
+
+const THEME_ICONS: Record<string, LucideIcon> = {
+  light: Sun,
+  dark: Moon,
+  system: Laptop,
+}
+
+const THEME_OPTIONS = [
+  { value: 'light', label: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+  { value: 'system', label: 'System', Icon: Laptop },
+] as const
+
+function CurrentThemeIcon({ theme }: { theme: string | undefined }) {
+  const Icon = THEME_ICONS[theme ?? 'system'] ?? Laptop
+  return <Icon key={theme} size={ICON_SIZE} className="text-muted-foreground" />
+}
+
+function ThemeOptions({
+  theme,
+  onChange,
+}: {
+  theme: string | undefined
+  onChange: (value: string) => void
+}) {
+  return (
+    <DropdownMenuRadioGroup value={theme} onValueChange={onChange}>
+      {THEME_OPTIONS.map(({ value, label, Icon }) => (
+        <DropdownMenuRadioItem key={value} className="flex gap-2" value={value}>
+          <Icon size={ICON_SIZE} className="text-muted-foreground" />{' '}
+          <span>{label}</span>
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  )
+}
+
+function ThemeMenu() {
+  const { theme, setTheme } = useTheme()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size={'sm'}>
+          <CurrentThemeIcon theme={theme} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-content" align="start">
+        <ThemeOptions theme={theme} onChange={setTheme} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 const ThemeSwitcher = () => {
   const mounted = useSyncExternalStore(
     subscribeToMount,
     getMountedOnClient,
     getMountedOnServer,
   )
-  const { theme, setTheme } = useTheme()
-
   if (!mounted) {
     return null
   }
-
-  const ICON_SIZE = 16
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size={'sm'}>
-          {theme === 'light' ? (
-            <Sun
-              key="light"
-              size={ICON_SIZE}
-              className={'text-muted-foreground'}
-            />
-          ) : theme === 'dark' ? (
-            <Moon
-              key="dark"
-              size={ICON_SIZE}
-              className={'text-muted-foreground'}
-            />
-          ) : (
-            <Laptop
-              key="system"
-              size={ICON_SIZE}
-              className={'text-muted-foreground'}
-            />
-          )}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-content" align="start">
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={(e) => setTheme(e)}
-        >
-          <DropdownMenuRadioItem className="flex gap-2" value="light">
-            <Sun size={ICON_SIZE} className="text-muted-foreground" />{' '}
-            <span>Light</span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem className="flex gap-2" value="dark">
-            <Moon size={ICON_SIZE} className="text-muted-foreground" />{' '}
-            <span>Dark</span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem className="flex gap-2" value="system">
-            <Laptop size={ICON_SIZE} className="text-muted-foreground" />{' '}
-            <span>System</span>
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
+  return <ThemeMenu />
 }
 
 export { ThemeSwitcher }

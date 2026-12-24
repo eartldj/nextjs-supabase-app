@@ -1,9 +1,26 @@
 'use client'
 
+import type { ComponentProps, ReactNode } from 'react'
+
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 
-export function LogoutButton() {
+const DEFAULT_LABEL = '로그아웃'
+
+type LogoutButtonProps = Pick<
+  ComponentProps<typeof Button>,
+  'size' | 'variant' | 'className'
+> & {
+  // 아이콘 등 버튼 안의 내용. 없으면 기본 문구를 쓴다
+  children?: ReactNode
+}
+
+export function LogoutButton({
+  size = 'sm',
+  variant = 'outline',
+  className,
+  children,
+}: LogoutButtonProps) {
   const logout = async () => {
     const supabase = createClient()
     await supabase.auth.signOut()
@@ -14,8 +31,13 @@ export function LogoutButton() {
   }
 
   return (
-    <Button size="sm" variant="outline" onClick={logout}>
-      로그아웃
+    <Button
+      size={size}
+      variant={variant}
+      className={className}
+      onClick={logout}
+    >
+      {children ?? DEFAULT_LABEL}
     </Button>
   )
 }
