@@ -22,6 +22,15 @@ async function requestSignIn({ email, password }: LoginFields) {
   if (error) throw error
 }
 
+const EMAIL_NOT_CONFIRMED_CODE = 'email_not_confirmed'
+
+function toLoginErrorMessage(caught: unknown): string {
+  const code = (caught as { code?: string } | null)?.code
+  return code === EMAIL_NOT_CONFIRMED_CODE
+    ? LOGIN_MESSAGES.EMAIL_NOT_CONFIRMED
+    : LOGIN_MESSAGES.FAILED
+}
+
 // 로그인 폼 상태와 제출 동작. 성공하면 복귀 경로로 이동한다.
 export function useLoginForm(nextPath: string) {
   const router = useRouter()
@@ -43,7 +52,7 @@ export function useLoginForm(nextPath: string) {
       router.refresh()
     } catch (caught: unknown) {
       console.error(AUTH_LOG_MESSAGES.LOGIN_FAILED, caught)
-      setError(LOGIN_MESSAGES.FAILED)
+      setError(toLoginErrorMessage(caught))
     } finally {
       setIsLoading(false)
     }
