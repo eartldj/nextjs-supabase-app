@@ -549,6 +549,7 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 - `status`, `suspended_at`, `admins`, 관리자 함수는 Task 004A에서 추가했다 (10절). 적용은 기본 테이블(Task 012)과 관리자(Task 012A) 마이그레이션으로 나눠도 된다. `image_url`은 로드맵대로 기본 테이블에 포함했다.
 - 컬럼 단위 `select` 권한을 쓰므로 클라이언트는 `select('*')`를 쓸 수 없다. `invite_code` 권한이 없어 오류가 난다. 조회 코드는 컬럼을 직접 적는다.
 - 오류 코드 문자열(`event_full` 등)은 Task 012에서 앱 상수와 맞춘다.
+- 적용 현황 (Task 012, 범위 A): 7.1(`admins`와 `profiles` alter 제외), 7.2(판별 함수 6종, 활성 계정 조건·`is_active_user`·`is_admin` 제외), 7.3(RLS는 테이블 생성 직후 활성화, `admins`·`profiles` 정책 교체 제외)을 마이그레이션 3개로 적용했다. 7.4~7.5의 RPC와 관리자 구조는 기능 Task와 Task 012A에서 새 마이그레이션으로 추가한다. 가입 트리거는 `raw_user_meta_data`의 `display_name` 키를 읽는다.
 
 ### 7.1 테이블과 제약
 
