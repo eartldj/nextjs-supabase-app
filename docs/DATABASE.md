@@ -1,7 +1,7 @@
 # 데이터베이스 스키마 설계 (Task 004)
 
 > 상태: 사용자 검토 완료 (2026-12-26 결정 반영). 이 문서는 설계만 담으며 DB와 마이그레이션 파일은 변경하지 않는다.
-> 구현은 Task 012가 이 문서를 그대로 옮겨 적용하고, 관리자 역할과 계정 상태는 Task 004A가 덧붙인다.
+> 구현은 Task 012가 이 문서를 그대로 옮겨 적용한다. 관리자 설계는 10절(Task 004A)이며 1~9절의 해당 부분에도 반영되어 있다.
 
 ## 1. 개요
 
@@ -9,7 +9,8 @@
 
 - PRD 데이터 모델의 테이블 10개와 `profiles` 연계를 다룬다.
 - 테이블 10개: `groups`, `group_members`, `events`, `event_responses`, `notices`, `carpools`, `carpool_riders`, `settlements`, `settlement_accounts`, `settlement_items`
-- 현재 원격 DB에는 `public.profiles`만 있다. 나머지 10개는 이 문서의 설계 대상이다.
+- 관리자 목록 테이블 `admins`가 11번째로 추가된다 (사용자 선택, 10절).
+- 현재 원격 DB에는 `public.profiles`만 있다. 나머지 11개는 이 문서의 설계 대상이다.
 
 ### 1.2 읽는 법
 
@@ -34,7 +35,7 @@
 | 1 | 표시 이름 | DB·PRD는 `full_name`, 도메인 타입은 `display_name` | DB는 `full_name` 유지, 조회 함수 반환 별칭을 `display_name`으로 통일 (확정) |
 | 2 | `profiles.username` | 도메인 타입에 없음 | 유지 (확정) |
 | 3 | `profiles.email` | 도메인 `Profile`에 없음 | 의도된 차이. 본인만 조회 |
-| 4 | 예약 컬럼 | `role`, `status`, `image_url`(모임·이벤트) | 004A·012A에서 추가 (예약) |
+| 4 | 추가 컬럼·테이블 | 도메인의 `role`, `status`, `image_url` | `role`은 `admins` 행 유무로 파생(컬럼 없음), `status`·`suspended_at`·`admins`는 10절, `image_url`은 7.1절에 반영 (확정) |
 | 5 | 시각 컬럼 | PRD 모델에 `created_at` 없음. 도메인에는 일부 테이블에만 있음 | `carpools`, `settlements`에만 추가 (확정) |
 | 6 | 제한값 | 제목 50, 장소 100, 설명 500, 정산 항목 50, 정산 총액 1천만 원 상한이 코드에만 있음 | DB check에 같은 값 반영 |
 | 7 | 초대 코드 | 도메인 타입에 평문으로 포함 | 일반 select에서 제외, 함수로만 반환 |
@@ -64,14 +65,19 @@ erDiagram
   settlements ||--|| settlement_accounts : "settlement_id"
   settlements ||--o{ settlement_items : "settlement_id"
   profiles ||--o{ settlement_items : "user_id"
+  profiles ||--o| admins : "user_id"
 
   profiles {
     uuid id PK
     text email
     text full_name
     text avatar_url
-    text role "예약 (004A)"
-    text status "예약 (004A)"
+    text status "active 또는 suspended"
+    timestamptz suspended_at "nullable"
+  }
+  admins {
+    uuid user_id PK, FK
+    timestamptz granted_at
   }
   groups {
     uuid id PK
@@ -172,8 +178,8 @@ ERD 해석
 | username | text | 예 | | 현재 유지 (9절 2번) |
 | full_name | text | 예 | | 표시 이름, 50자 이하 |
 | avatar_url | text | 예 | | `https://`로 시작, 2048자 이하 |
-| role | text | 아니오 | `user` | (예약, 004A) |
-| status | text | 아니오 | `active` | (예약, 004A) |
+| status | text | 아니오 | `active` | `active`, `suspended`. 관리자만 변경 (10.2절) |
+| suspended_at | timestamptz | 예 | | 정지 시각. 정지일 때만 값이 있음 (10.2절) |
 | created_at, updated_at | timestamptz | 아니오 | `now()` | |
 
 가입 트리거 변경 (Task 012): 현재 `handle_new_user`는 `id`와 `email`만 저장한다. 가입 폼에서 입력한 표시 이름(가입 메타데이터)을 `full_name`에 저장하도록 수정한다. 길이 50자 초과나 빈 값은 가입을 막지 않고 null로 저장하며, 설정 화면에서 입력하게 한다 (제안).
@@ -301,6 +307,15 @@ ERD 해석
 
 주최자 본인 몫은 행을 만들지 않는다 (송금 상태 없음).
 
+### 3.12 admins (관리자 목록, Task 004A)
+
+| 필드 | 타입 | null | 기본값 | 비고 |
+|------|------|------|--------|------|
+| user_id | uuid | 아니오 | | PK, FK `profiles.id`, cascade |
+| granted_at | timestamptz | 아니오 | `now()` | 지정 시각 |
+
+클라이언트 권한은 모두 회수한다. 행의 추가·삭제는 운영자의 DB 작업만 가능하다 (10.3, 10.8절).
+
 ## 4. 제약 조건
 
 ### 4.1 필수 제약 5종
@@ -321,7 +336,7 @@ ERD 해석
 | `event_responses.status` | `unanswered`, `attending`, `maybe`, `declined` (`unanswered` 저장은 확정, 3.5절) |
 | `settlements.type` | `general`, `carpool` |
 | `settlement_items.status` | `unpaid`, `sent`, `confirmed` |
-| `profiles.status` | `active`, `suspended` (예약, 004A) |
+| `profiles.status` | `active`, `suspended` (`(status = 'suspended') = (suspended_at is not null)` 함께 검사) |
 
 ### 4.3 금액과 범위 check
 
@@ -415,7 +430,7 @@ ERD 해석
 
 ## 6. 권한 매트릭스
 
-> Task 004A가 관리자 역할 열과 관리자 쓰기 함수를 이 절에 덧붙인다.
+> 관리자 열과 관리자 함수는 Task 004A에서 반영했다. 상세 규칙은 10절이다.
 
 ### 6.1 역할 정의
 
@@ -427,15 +442,19 @@ ERD 해석
 | 이벤트 참여자 | `event_responses`에 행이 있거나, 모임 이벤트의 모임 멤버인 사용자 |
 | 주최자 | 모임은 `owner_id`, 이벤트는 `host_id`인 사용자 (모임 이벤트의 주최자는 모임 주최자) |
 | 정산 대상자 | 해당 정산의 `settlement_items`에 행이 있는 사용자 |
+| 관리자 | `admins`에 행이 있고 계정 상태가 `active`인 사용자. 일반 사용자 권한에 더해 관리자 함수를 호출할 수 있음 (10절) |
+| 정지 계정 | `profiles.status`가 `suspended`인 사용자. 모임·이벤트 데이터를 읽거나 쓸 수 없음 (10.7절) |
 
 ### 6.2 테이블 × 역할 매트릭스
 
 표기: S 조회, I 추가, U 수정, D 삭제. `*`는 RPC로만 가능(직접 쓰기 권한 없음). 빈 칸(—)은 불가.
 모든 쓰기는 취소된 이벤트에서 응답·카풀이 막히고 정산은 허용된다 (가정 4).
+정지 계정은 모든 열에서 본인 `profiles` 행 조회를 제외하고 접근할 수 없다.
 
 | 테이블 | 비로그인 | 무관 로그인 | 모임 멤버 | 이벤트 참여자 | 주최자 | 정산 대상자 |
 |--------|----------|-------------|-----------|---------------|--------|-------------|
 | profiles | — | 본인 행 S, U(표시 이름·아바타) | 같음 | 같음 | 같음 | 같음 |
+| admins | — | — | — | — | — | — |
 | groups | — | I* (모임 만들기) | S (초대 코드 제외) | — | S, U(이름·소개), 초대 코드 재발급* | — |
 | group_members | — | I* (초대 코드로 가입) | S (같은 모임, 표시 이름은 함수) | — | S | — |
 | events | — | I* (이벤트 만들기, 초대 코드로 참여) | S (모임 이벤트, 초대 코드 제외) | S (초대 코드 제외) | S, U(제목·일시·장소·설명·정원*), 취소*, 초대 코드 재발급* | — |
@@ -446,6 +465,18 @@ ERD 해석
 | settlements | — | — | — | — | S, I*, U* | S (본인 대상 정산만) |
 | settlement_accounts | — | — | — | — | S, I*, U* | S (본인 대상 정산만) |
 | settlement_items | — | — | — | — | S (전원), I*·U*(대상·금액·확인·되돌림) | S (본인 행만), U*(`sent`로 표시) |
+
+관리자 열 (일반 사용자 권한에 더해 적용)
+
+| 테이블 | 관리자가 직접 할 수 있는 것 | 관리자 함수로만 가능한 것 |
+|--------|------------------------------|----------------------------|
+| profiles | 본인 행만 (일반 사용자와 동일) | 사용자 목록 조회(마스킹 이메일), 정지·해제* |
+| admins | 없음 | 없음 (판별 함수만 읽음, 변경은 운영자 DB 작업) |
+| events | 일반 사용자와 동일 (자기 이벤트·참여 이벤트만) | 전체 이벤트 목록 조회, 취소* |
+| 그 밖의 9개 테이블 | 일반 사용자와 동일 | 건수 집계만 (장소·설명·공지·계좌·초대 코드·개별 금액 제외) |
+
+- 관리자 전용 select 정책은 어떤 테이블에도 만들지 않는다. 관리자도 남의 모임·이벤트 내용을 직접 조회할 수 없다.
+- 관리자 쓰기는 이벤트 취소(`admin_cancel_event`)와 이용 정지·해제(`admin_set_user_status`) 두 가지뿐이다.
 
 매트릭스 설명
 
@@ -459,7 +490,8 @@ ERD 해석
 
 | 테이블 | select 허용 컬럼 | 직접 수정 허용 컬럼 |
 |--------|------------------|---------------------|
-| profiles | 본인 행 전체 | `username`, `full_name`, `avatar_url` (기존). `role`, `status`는 제외 (예약) |
+| profiles | 본인 행 전체 | `username`, `full_name`, `avatar_url` (기존). `status`, `suspended_at`은 제외 |
+| admins | 없음 (모든 권한 회수, 정책 없음) | 없음 |
 | groups | `invite_code` 제외 전체 | `name`, `description`, `image_url`(예약) |
 | group_members | 전체 | 없음 |
 | events | `invite_code` 제외 전체 | `title`, `starts_at`, `location`, `description`, `image_url`(예약). `capacity`, `status`는 RPC |
@@ -491,7 +523,8 @@ ERD 해석
 
 | 구분 | 함수 | 위치 |
 |------|------|------|
-| 판별 | `is_group_member(group_id)`, `is_group_owner(group_id)`, `is_event_host(event_id)`, `is_event_participant(event_id)`, `is_settlement_target(settlement_id)` | 외부에 노출되지 않는 스키마 (이름은 Task 012에서 확정) |
+| 판별 | `is_group_member(group_id)`, `is_group_owner(group_id)`, `is_event_host(event_id)`, `is_event_participant(event_id)`, `is_settlement_host(settlement_id)`, `is_settlement_target(settlement_id)`, `is_active_user()`, `is_admin()` | 외부에 노출되지 않는 스키마 (이름은 Task 012에서 확정) |
+| 관리자 | `admin_get_dashboard`, `admin_list_events`, `admin_list_users`, `admin_get_stats`, `admin_cancel_event`, `admin_set_user_status` | 노출 스키마. 첫 줄에서 `is_admin()` 확인 (10.5절) |
 | 이름 조회 | `list_group_members(group_id)`, `list_event_roster(event_id)` | 노출 스키마. 표시 이름과 상태만 반환, 이메일 없음 |
 | 초대 | `get_invite_preview`, `get_group_invite_code`, `get_event_invite_code`, `regenerate_*`, `join_group_by_code`, `join_event_by_code` | 노출 스키마 |
 | 동시성 | 5.2절 RPC | 노출 스키마 |
@@ -504,7 +537,7 @@ ERD 해석
 - `revoke execute ... from public, anon, authenticated` 후 필요한 역할에만 `grant execute`한다. `get_invite_preview`만 `anon`에 허용한다.
 - 판별 함수가 있는 스키마는 API에 노출하지 않는다. 정책이 실행되도록 `authenticated`에는 해당 스키마 `usage`와 함수 `execute`만 준다.
 - 반환 컬럼을 함수 안에서 고정해, 호출자가 다른 컬럼을 요청할 수 없게 한다.
-- 호출자의 계정 상태가 정지(`suspended`)이면 쓰기 함수는 거부한다 (예약, 004A).
+- 호출자의 계정 상태가 정지(`suspended`)이면 쓰기 함수는 `account_suspended`로 거부한다 (확정, 10.7절). 읽기도 판별 함수의 활성 계정 조건으로 막힌다.
 
 ## 7. DDL 초안
 
@@ -513,7 +546,7 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 읽기 전 알아둘 점
 
 - 9절의 추천안을 전제로 쓴 초안이다. 결정이 바뀌면 해당 줄을 함께 고친다.
-- `role`, `status` 컬럼과 관리자 함수는 Task 012A 범위라 넣지 않았다. `image_url`은 로드맵대로 이 단계에 포함했다.
+- `status`, `suspended_at`, `admins`, 관리자 함수는 Task 004A에서 추가했다 (10절). 적용은 기본 테이블(Task 012)과 관리자(Task 012A) 마이그레이션으로 나눠도 된다. `image_url`은 로드맵대로 기본 테이블에 포함했다.
 - 컬럼 단위 `select` 권한을 쓰므로 클라이언트는 `select('*')`를 쓸 수 없다. `invite_code` 권한이 없어 오류가 난다. 조회 코드는 컬럼을 직접 적는다.
 - 오류 코드 문자열(`event_full` 등)은 Task 012에서 앱 상수와 맞춘다.
 
@@ -636,6 +669,20 @@ create table public.settlement_items (
   primary key (settlement_id, user_id)
 );
 create index settlement_items_user_idx on public.settlement_items (user_id);
+
+-- 계정 상태 (Task 004A): profiles는 기존 테이블이라 새 마이그레이션에서 alter
+alter table public.profiles
+  add column status text not null default 'active'
+    check (status in ('active', 'suspended')),
+  add column suspended_at timestamptz,
+  add constraint profiles_suspended_at_check
+    check ((status = 'suspended') = (suspended_at is not null));
+
+-- 관리자 목록 (Task 004A, 11번째 테이블)
+create table public.admins (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  granted_at timestamptz not null default now()
+);
 ```
 
 ### 7.2 판별 함수 (외부 비노출 스키마)
@@ -645,6 +692,29 @@ create schema if not exists private;
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;
 
+-- 정지되지 않은 계정인지 확인. 아래 판별 함수가 모두 이 조건을 포함한다 (10.7절)
+create function private.is_active_user()
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.status = 'active'
+  )
+$$;
+
+-- 관리자인지 확인. 토큰의 값이 아니라 매번 admins를 조회한다 (10.8절)
+create function private.is_admin()
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.admins a
+    join public.profiles p on p.id = a.user_id
+    where a.user_id = (select auth.uid()) and p.status = 'active'
+  )
+$$;
+
 create function private.is_group_member(p_group_id uuid)
 returns boolean
 language sql stable security definer set search_path = ''
@@ -652,7 +722,7 @@ as $$
   select exists (
     select 1 from public.group_members gm
     where gm.group_id = p_group_id and gm.user_id = (select auth.uid())
-  )
+  ) and private.is_active_user()
 $$;
 
 create function private.is_group_owner(p_group_id uuid)
@@ -662,7 +732,7 @@ as $$
   select exists (
     select 1 from public.groups g
     where g.id = p_group_id and g.owner_id = (select auth.uid())
-  )
+  ) and private.is_active_user()
 $$;
 
 create function private.is_event_host(p_event_id uuid)
@@ -672,7 +742,7 @@ as $$
   select exists (
     select 1 from public.events e
     where e.id = p_event_id and e.host_id = (select auth.uid())
-  )
+  ) and private.is_active_user()
 $$;
 
 -- 주최자, 응답 기록이 있는 사용자, 모임 이벤트의 모임 멤버
@@ -691,7 +761,7 @@ as $$
         )
         or (e.group_id is not null and private.is_group_member(e.group_id))
       )
-  )
+  ) and private.is_active_user()
 $$;
 
 create function private.is_settlement_host(p_settlement_id uuid)
@@ -711,7 +781,7 @@ as $$
   select exists (
     select 1 from public.settlement_items si
     where si.settlement_id = p_settlement_id and si.user_id = (select auth.uid())
-  )
+  ) and private.is_active_user()
 $$;
 
 -- 함수마다 execute를 회수하고 정책 평가에 필요한 authenticated에만 부여
@@ -799,6 +869,20 @@ create policy settlement_accounts_select on public.settlement_accounts
 create policy settlement_items_select on public.settlement_items
   for select to authenticated
   using (private.is_settlement_host(settlement_id) or user_id = (select auth.uid()));
+
+-- 관리자 목록 (Task 004A): RLS를 켜고 정책을 만들지 않는다. 클라이언트는 읽기·쓰기 모두 불가
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+grant all on public.admins to service_role;
+
+-- profiles의 기존 수정 정책에 활성 계정 조건 추가 (정지 계정은 쓰기 불가).
+-- 수정 가능 컬럼은 기존 grant(username, full_name, avatar_url)로 유지되므로
+-- status와 suspended_at은 클라이언트가 바꿀 수 없다
+drop policy profiles_update_own on public.profiles;
+create policy profiles_update_own on public.profiles
+  for update to authenticated
+  using ((select auth.uid()) = id and private.is_active_user())
+  with check ((select auth.uid()) = id and private.is_active_user());
 ```
 
 ### 7.4 RPC 골격
@@ -818,6 +902,9 @@ declare
 begin
   if v_uid is null then
     raise exception 'not_authenticated';
+  end if;
+  if not private.is_active_user() then
+    raise exception 'account_suspended';
   end if;
   if p_status not in ('attending', 'maybe', 'declined') then
     raise exception 'invalid_status';
@@ -870,7 +957,87 @@ revoke execute on function public.get_invite_preview(text) from public;
 grant execute on function public.get_invite_preview(text) to anon, authenticated;
 ```
 
-### 7.5 작성 때 확인할 점
+### 7.5 관리자 함수 골격
+
+모든 관리자 함수는 첫 줄에서 `private.is_admin()`을 확인한다. 아래 두 쓰기 함수만 골격을 둔다.
+
+```sql
+-- 관리자 이벤트 취소 (예정 이벤트만)
+create function public.admin_cancel_event(p_event_id uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_event public.events%rowtype;
+begin
+  if not private.is_admin() then
+    raise exception 'forbidden';
+  end if;
+
+  select * into v_event from public.events where id = p_event_id for update;
+  if not found then
+    raise exception 'event_not_found';
+  end if;
+  if v_event.status = 'cancelled' then
+    raise exception 'already_cancelled';
+  end if;
+  if v_event.starts_at <= now() then
+    raise exception 'not_cancellable';
+  end if;
+
+  update public.events set status = 'cancelled' where id = p_event_id;
+end;
+$$;
+
+-- 이용 정지·해제. 본인과 다른 관리자는 대상이 될 수 없다
+create function public.admin_set_user_status(p_user_id uuid, p_status text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_current text;
+begin
+  if not private.is_admin() then
+    raise exception 'forbidden';
+  end if;
+  if p_status not in ('active', 'suspended') then
+    raise exception 'invalid_status';
+  end if;
+
+  select status into v_current from public.profiles where id = p_user_id for update;
+  if not found then
+    raise exception 'user_not_found';
+  end if;
+  if p_user_id = (select auth.uid()) then
+    raise exception 'cannot_target_self';
+  end if;
+  if exists (select 1 from public.admins where user_id = p_user_id) then
+    raise exception 'cannot_target_admin';
+  end if;
+  if v_current = p_status then
+    raise exception 'same_status';
+  end if;
+
+  update public.profiles
+  set status = p_status,
+      suspended_at = case when p_status = 'suspended' then now() else null end
+  where id = p_user_id;
+end;
+$$;
+
+revoke execute on function public.admin_cancel_event(uuid) from public, anon;
+revoke execute on function public.admin_set_user_status(uuid, text) from public, anon;
+grant execute on function public.admin_cancel_event(uuid) to authenticated;
+grant execute on function public.admin_set_user_status(uuid, text) to authenticated;
+
+-- 조회 함수는 시그니처만 정한다 (반환 컬럼은 10.4, 10.5절). 본문은 Task 012A에서 작성한다.
+--   admin_get_dashboard()                         -> 집계 카드 4종
+--   admin_list_events(p_limit int, p_offset int)  -> 이벤트 행
+--   admin_list_users(p_limit int, p_offset int)   -> 사용자 행 (이메일은 함수 안에서 마스킹)
+--   admin_get_stats()                             -> 월별 추이, 단계별 수, 모임 수, 미송금 수
+```
+
+### 7.6 작성 때 확인할 점
 
 - 위 SQL은 이 문서에서 실행하지 않았다. Task 012에서 적용 전 문법과 정책을 확인하고, 적용은 사용자 승인 후에 한다.
 - 적용 뒤 `get_advisors`로 보안 권고를 확인하고, `database.types.ts`를 도구로 다시 생성한다.
@@ -887,7 +1054,7 @@ grant execute on function public.get_invite_preview(text) to anon, authenticated
 | 5 | 균등 분할 내림, 합계는 총액 이하 | 분할 계산은 앱이 하고, DB는 `amount` 범위와 정산 저장 함수의 합계 검사만 담당 | 022, 024 |
 | 6 | 주최자는 미송금으로 되돌릴 수 있음 | 정산 상태 변경 함수가 주최자의 `unpaid` 복귀를 허용 | 023 |
 | 7 | 이벤트 생성 후 가입한 멤버도 명단에 포함 | 명단을 현재 `group_members`와 `event_responses`로 조회 시점에 계산 (저장하지 않음) | 025, 027 |
-| 8 | 관리자는 집계·표시 이름·마스킹 이메일·가입일만 봄 | 이 문서의 모든 grant에서 관리자 전용 권한을 주지 않음. 관리자 함수는 004A·012A | 004A, 012A, 027A |
+| 8 | 관리자는 집계·표시 이름·마스킹 이메일·가입일만 봄 | 관리자 전용 select 정책을 만들지 않고, 관리자 함수(10.5절)가 마스킹 이메일과 건수만 반환. 구현은 012A | 004A, 012A, 027A |
 
 ## 9. 결정 항목
 
@@ -910,3 +1077,170 @@ grant execute on function public.get_invite_preview(text) to anon, authenticated
 | 13 | 차량 해제 시 카풀비 정산 | `carpool_id`를 null로 두고 정산 유지(5.4절) | 정산이 있는 차량은 취소 거부 | Task 020 전 |
 | 14 | 공지 수정·삭제 | 허용하지 않음(PRD에 없음) | 주최자 수정·삭제 허용 | Task 019 전 |
 | 15 | 정산 삭제 | 허용하지 않음(PRD에 없음). 잘못 만든 정산은 수정으로 처리 | 주최자 삭제 허용 | Task 022 전 |
+| 16 | 관리자 저장 방식 | 별도 `admins` 테이블 (사용자 선택, 추천안은 `profiles.role` 컬럼이었음) | `profiles.role` 컬럼 | Task 012A |
+| 17 | 정지 계정 차단 | `profiles.status` 기준으로 DB가 거부하고 서버 요청 때 검사 (Auth 차단 미사용) | Supabase Auth 사용자 차단, 비밀번호 로그인 훅 | Task 012A |
+| 18 | 관리자 행동 기록 | `profiles.suspended_at`만 저장 | 기록 없음, 사유 컬럼, 감사 로그 테이블 | Task 012A |
+| 19 | 정지 계정의 읽기 차단 | 판별 함수에 활성 계정 조건을 넣어 읽기도 차단 (본인 `profiles` 행은 읽기 가능). (확정) | 쓰기만 차단 | Task 012A |
+
+## 10. 관리자 설계 (Task 004A)
+
+관리자 화면(F013)을 위한 설계다. 1~9절에는 이 절의 결정이 반영되어 있다(ERD, 3.1·3.12, 4.2, 6절, 7절, 8·9절). 이 절도 설계만 담으며 DB는 변경하지 않는다.
+
+### 10.1 확정 결정
+
+2026-12-26 사용자 검토에서 확정했다.
+
+| 항목 | 결정 | 이유 |
+|------|------|------|
+| 관리자 저장 방식 | 별도 관리자 목록 테이블 `admins` | 사용자 선택. 추천안(`profiles.role`)과 다르며 권한 분리를 우선함 |
+| 정지 계정 차단 | `profiles.status`를 단일 기준으로 삼아 DB에서 거부하고, 서버 요청 때 검사 | 서비스 키가 필요 없고 상태가 한 곳뿐 |
+| 행동 기록 | `profiles.suspended_at`만 저장 | 관리자 쓰기가 2종뿐이라 최소 추적으로 충분 |
+
+### 10.2 저장 구조
+
+`admins` 테이블 (11번째 테이블, PRD의 10개 범위 밖)
+
+| 필드 | 타입 | null | 기본값 | 비고 |
+|------|------|------|--------|------|
+| user_id | uuid | 아니오 | | PK, FK `profiles.id`, on delete cascade |
+| granted_at | timestamptz | 아니오 | `now()` | 지정 시각 |
+
+`profiles` 추가 컬럼
+
+| 필드 | 타입 | null | 기본값 | 비고 |
+|------|------|------|--------|------|
+| status | text | 아니오 | `active` | `active`, `suspended` |
+| suspended_at | timestamptz | 예 | | 정지 시각. `(status = 'suspended') = (suspended_at is not null)` check |
+
+- `profiles.role` 컬럼은 만들지 않는다. 앱의 역할 값(`user`, `admin`)은 `admins`에 행이 있는지로 파생한다. 앱 타입은 그대로 두고 데이터 계층에서 변환한다.
+- 이미지 컬럼 3종: `profiles.avatar_url`(기존), `groups.image_url`, `events.image_url`(7.1절 반영). 업로드 기능은 범위 밖이다.
+- `admins`에는 모든 클라이언트 권한을 주지 않는다 (10.8절).
+
+### 10.3 최초 관리자 지정
+
+앱 화면에는 역할을 바꾸는 기능을 만들지 않는다. 지정과 해제는 운영자가 DB에서만 한다.
+
+| 단계 | 내용 |
+|------|------|
+| 1 | 대상이 가입·인증을 마친 사용자인지 확인하고 `profiles.id`를 조회한다 |
+| 2 | Supabase SQL 편집기에서 `insert into public.admins (user_id) values ('00000000-0000-0000-0000-000000000000')` 형태로 추가한다 (예시는 더미 값) |
+| 3 | `select` 로 행이 생겼는지 확인한다 |
+| 4 | 해제는 같은 방법으로 `delete`한다. 해제 즉시 권한을 잃는다 |
+
+- 실행은 사용자 승인 후에만 한다 (프로젝트의 쓰기 SQL 승인 규칙).
+- 지정·해제 날짜와 대상은 운영자가 별도로 기록한다. 이 설계는 관리자 지정 이력 테이블을 두지 않는다.
+
+### 10.4 관리자 조회 범위
+
+관리자는 기본 테이블을 직접 조회할 수 없고, 10.5절 함수가 돌려주는 제한된 값만 본다. 관리자 전용 select 정책은 만들지 않는다.
+
+| 구분 | 볼 수 있는 값 |
+|------|---------------|
+| 집계 | 총 이벤트, 총 사용자, 진행 이벤트, 이번 달 신규 이벤트(전월 대비 증감률 포함), 월별 추이 6개월, 이벤트 단계별 수, 모임 수, 미송금 수(건수만) |
+| 이벤트 목록 | 제목, 일시, 생성일, 썸네일, 단계(예정·종료·취소), 주최자 표시 이름, 모임 이름, 참석 수, 정원, 취소 가능 여부 |
+| 사용자 목록 | 표시 이름, 마스킹 이메일, 아바타, 계정 상태, 역할, 가입일, 모임 수, 이벤트 수, 본인 여부, 정지 가능 여부 |
+
+관리자에게도 숨기는 항목 (PRD 가정 8)
+
+| 항목 | 처리 |
+|------|------|
+| 이메일 원문 | 함수 안에서 마스킹해 반환. 앱 서버에도 원문이 넘어오지 않음 |
+| 계좌(은행, 번호, 예금주) | 반환하지 않음 |
+| 초대 코드(모임·이벤트) | 반환하지 않음 |
+| 휴대폰 번호 | 서비스가 수집하지 않으며, 이후 수집해도 관리자 응답에 넣지 않음 |
+| 이벤트 장소·설명, 공지 내용, 개별 정산 금액, 개별 응답 명단 | 반환하지 않음 (건수·요약만) |
+
+### 10.5 관리자 함수
+
+공통 규칙
+
+- 모든 함수는 `security definer`와 `set search_path = ''`를 쓰고, 첫 줄에서 `private.is_admin()`을 확인한다. 아니면 `forbidden`으로 거부한다. 비로그인도 같다.
+- `revoke execute ... from public, anon` 후 `authenticated`에만 부여한다. 일반 사용자가 호출해도 함수 안 검사로 거부된다.
+- 반환 컬럼은 함수 안에서 고정한다. 반환 값은 앱의 관리자 응답 타입(`AdminCards`, `AdminEventRow`, `AdminUserRow`, `AdminStats`)과 필드가 같고, DB는 snake_case, 앱은 camelCase로 변환한다.
+- 호출자는 `auth.uid()`로만 확인하며 인자로 받지 않는다.
+- 역할 판별은 JWT에 담긴 값이 아니라 매번 `admins` 조회로 한다.
+
+| 함수 | 입력 | 반환 | 비고 |
+|------|------|------|------|
+| `admin_get_dashboard()` | 없음 | 집계 카드 4종(값과 전월 대비 증감률) | 최근 이벤트·사용자는 아래 목록 함수의 `p_limit`로 가져와 앱이 조합 |
+| `admin_list_events(p_limit, p_offset)` | 페이지 크기, 시작 위치 | 이벤트 행 (10.4절 항목) | 최신 생성순. 페이지 크기 상한을 둔다 |
+| `admin_list_users(p_limit, p_offset)` | 페이지 크기, 시작 위치 | 사용자 행 (10.4절 항목) | 가입 최신순. 마스킹은 함수 안에서 처리 |
+| `admin_get_stats()` | 없음 | 월별 추이, 단계별 수, 모임 수, 미송금 수 | 건수만 반환 |
+| `admin_cancel_event(p_event_id)` | 이벤트 ID | 없음 | 쓰기 1 |
+| `admin_set_user_status(p_user_id, p_status)` | 사용자 ID, `active` 또는 `suspended` | 없음 | 쓰기 2 |
+
+계산 규칙 (앱의 더미 구현과 같게 맞춘다)
+
+- 이벤트 단계: `status`가 `cancelled`면 취소, 시작 시각이 지났으면 종료, 아니면 예정.
+- 취소 가능 여부: 예정 이벤트만.
+- 모임 수: 해당 사용자의 `group_members` 행 수. 이벤트 수: 해당 사용자가 응답 행을 가진 서로 다른 이벤트 수.
+- 정지 가능 여부: 호출자 본인이 아니고, 대상이 관리자가 아닐 때.
+- 이메일 마스킹: 앞 두 글자와 별표 3개와 도메인. `@`가 없거나 맨 앞이면 별표 3개만. 앱의 마스킹 함수와 같은 결과여야 한다.
+
+### 10.6 관리자 쓰기 거부 규칙
+
+관리자 쓰기는 이벤트 취소와 이용 정지·해제 두 가지뿐이다. 그 외 데이터 수정은 허용하지 않는다.
+
+`admin_cancel_event`
+
+| 거부 조건 | 오류 코드 |
+|-----------|-----------|
+| 호출자가 관리자가 아님 | `forbidden` |
+| 이벤트가 없음 | `event_not_found` |
+| 이미 취소됨 | `already_cancelled` |
+| 예정이 아님(이미 종료) | `not_cancellable` |
+
+- 효과: `events.status`를 `cancelled`로 바꾼다. 응답·카풀 변경 불가와 정산 계속 처리 가능 규칙은 주최자 취소와 같다 (가정 4).
+- 주최자에게는 이벤트 상세의 "취소됨" 표시로 드러난다. 알림은 MVP에서 제외한다.
+
+`admin_set_user_status`
+
+| 거부 조건 | 오류 코드 |
+|-----------|-----------|
+| 호출자가 관리자가 아님 | `forbidden` |
+| 상태 값이 `active`, `suspended`가 아님 | `invalid_status` |
+| 대상 사용자가 없음 | `user_not_found` |
+| 대상이 호출자 본인 | `cannot_target_self` |
+| 대상이 다른 관리자 | `cannot_target_admin` |
+| 이미 같은 상태 | `same_status` |
+
+- 효과: `status`를 바꾸고, 정지하면 `suspended_at`에 현재 시각을, 해제하면 null을 넣는다.
+- 정지해도 모임·이벤트·응답 데이터는 지우지 않는다. 해제하면 그대로 돌아온다.
+- 관리자는 정지할 수 없으므로 마지막 관리자가 정지로 사라지는 경우는 없다. 관리자 해제는 DB에서만 가능하다.
+
+### 10.7 정지 계정 처리
+
+기준은 `profiles.status` 하나다. Supabase Auth의 사용자 차단 기능은 쓰지 않는다. 서비스 키가 필요하고 상태가 두 곳이 되기 때문이다.
+
+| 계층 | 처리 |
+|------|------|
+| DB 쓰기 | 모든 쓰기 RPC와 직접 쓰기 정책이 활성 계정(`private.is_active_user()`)인지 확인하고, 정지면 `account_suspended`로 거부 (6.5절의 예약 규칙 확정) |
+| DB 읽기 | 판별 함수 5종(7.2절)에 활성 계정 조건을 더해 정지 계정은 모임·이벤트 데이터를 읽지 못한다. 본인 `profiles` 행은 정지 안내를 위해 읽을 수 있다 |
+| 앱 서버 | 요청 때 `profiles.status`를 확인하고, 정지면 로그아웃시킨 뒤 정지 안내와 함께 로그인 화면으로 보낸다. 세션 갱신(`getClaims`) 흐름은 그대로 두고 그 뒤에 검사를 더한다 |
+| 해제 | `status`를 `active`로 바꾸면 즉시 복구된다 |
+
+- 이미 발급된 로그인 토큰은 만료 전까지 유효하지만, DB 검사가 있어 정지 직후에도 쓰기와 읽기가 막힌다.
+- 요청마다 조회하는 부담은 측정한 뒤 적용 범위를 정한다 (Task 012A 이후).
+
+### 10.8 권한 상승 차단
+
+| 위협 | 차단 방법 |
+|------|-----------|
+| 일반 사용자가 스스로 관리자가 됨 | `admins`에 대한 모든 클라이언트 권한을 회수하고 RLS를 켠 채 정책을 만들지 않는다. 쓰기는 운영자의 DB 작업만 가능 |
+| 일반 사용자가 스스로 정지를 풂 | `profiles` 수정 grant를 기존 3개 컬럼(`username`, `full_name`, `avatar_url`)으로 유지하고 `status`, `suspended_at`은 제외 |
+| 관리자 함수를 일반 사용자가 호출 | 함수 첫 줄의 `private.is_admin()` 검사와 `execute` 권한 회수 |
+| 관리자가 다른 관리자를 정지 | 10.6절 거부 규칙 |
+| 판별 함수 직접 호출 | `private` 스키마는 API에 노출하지 않음 (6.5절) |
+| 토큰의 역할 값 변조 | 역할을 토큰에 담지 않고 매번 `admins`를 조회 |
+
+`private.is_admin()`은 `admins`에 행이 있고 `profiles.status`가 `active`인 경우에만 참이다. 7.2절의 판별 함수와 같은 방식(`security definer`, `search_path` 고정, `execute` 회수)으로 만든다.
+
+### 10.9 후속 반영 목록
+
+| 대상 | 내용 | 시점 |
+|------|------|------|
+| 이 문서 1~9절 | `role` 표기를 `admins` 파생으로 고치고 `status`·`suspended_at`·`admins`를 ERD, 3절, 4절, 6절, 7절에 반영 | 완료 (004A-4) |
+| ROADMAP 004A·012A | 저장 방식을 "별도 관리자 목록"으로 고쳐 적음 | 004A-5 |
+| Task 012A | `admins`, `status`, `suspended_at`, 관리자 함수, `is_active_user` 적용 | 구현 단계 |
+| 앱 데이터 계층 | `admins` 행 유무를 역할 값으로 변환 | Task 027A |
+| 앱 서버 | 요청 시 정지 검사와 정지 안내 화면 | Task 012A 이후 |
