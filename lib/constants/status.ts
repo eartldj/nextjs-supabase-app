@@ -2,7 +2,8 @@
 // 화면은 값을 직접 쓰지 않고 아래 라벨 맵으로만 한글 문구를 얻는다.
 
 export const RESPONSE_STATUS = {
-  // 응답 기록이 없는 상태. DB에 저장하지 않고, 모임 멤버 중 event_responses 행이 없으면 파생한다 (PRD).
+  // 응답 기록이 없는 상태. 모임 이벤트에서는 멤버 중 event_responses 행이 없으면 파생하고,
+  // 단독 이벤트의 링크 참여자는 unanswered 행으로 저장한다 (PRD, docs/DATABASE.md 3.5절).
   UNANSWERED: 'unanswered',
   ATTENDING: 'attending',
   MAYBE: 'maybe',
@@ -12,8 +13,12 @@ export const RESPONSE_STATUS = {
 export type ResponseStatus =
   (typeof RESPONSE_STATUS)[keyof typeof RESPONSE_STATUS]
 
-// event_responses 테이블에 실제로 저장되는 값 (미응답은 저장하지 않음)
-export type StoredResponseStatus = Exclude<
+// event_responses 테이블에 저장되는 값. 단독 이벤트에 링크로 참여한 사람은
+// 응답 전까지 unanswered 행으로 기록한다 (docs/DATABASE.md 3.5절)
+export type StoredResponseStatus = ResponseStatus
+
+// 사용자가 화면에서 직접 고르는 응답. unanswered는 고를 수 없다
+export type SelectableResponseStatus = Exclude<
   ResponseStatus,
   typeof RESPONSE_STATUS.UNANSWERED
 >

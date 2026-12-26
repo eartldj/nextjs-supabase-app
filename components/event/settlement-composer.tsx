@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { ReceiptAttachSection } from '@/components/event/receipt-attach-section'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -85,6 +86,32 @@ function AccountFields({ form }: { form: SettlementFormState }) {
   )
 }
 
+// 영수증이 있으면 합계가 자동으로 들어가므로 직접 고칠 수 없다.
+function TotalField({ form }: { form: SettlementFormState }) {
+  const locked = form.receipts.items.length > 0
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor="settlement-total">
+        {EVENT_MESSAGES.SETTLEMENT_TOTAL_LABEL}
+      </Label>
+      <Input
+        id="settlement-total"
+        type="number"
+        min={1}
+        readOnly={locked}
+        value={form.draft.total || ''}
+        onChange={(event) => form.draft.setTotal(Number(event.target.value))}
+      />
+      {locked && (
+        <p className="text-xs text-muted-foreground">
+          {EVENT_MESSAGES.RECEIPT_TOTAL_LOCKED}
+        </p>
+      )}
+      <ErrorText message={form.errors.total} />
+    </div>
+  )
+}
+
 function AmountFields({ form }: { form: SettlementFormState }) {
   return (
     <>
@@ -95,19 +122,8 @@ function AmountFields({ form }: { form: SettlementFormState }) {
         onChange={(value) => form.changeField('title', value)}
       />
       <ErrorText message={form.errors.title} />
-      <div className="grid gap-2">
-        <Label htmlFor="settlement-total">
-          {EVENT_MESSAGES.SETTLEMENT_TOTAL_LABEL}
-        </Label>
-        <Input
-          id="settlement-total"
-          type="number"
-          min={1}
-          value={form.draft.total || ''}
-          onChange={(event) => form.draft.setTotal(Number(event.target.value))}
-        />
-        <ErrorText message={form.errors.total} />
-      </div>
+      <ReceiptAttachSection receipts={form.receipts} />
+      <TotalField form={form} />
     </>
   )
 }
