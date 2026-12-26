@@ -550,6 +550,12 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 - 컬럼 단위 `select` 권한을 쓰므로 클라이언트는 `select('*')`를 쓸 수 없다. `invite_code` 권한이 없어 오류가 난다. 조회 코드는 컬럼을 직접 적는다.
 - 오류 코드 문자열(`event_full` 등)은 Task 012에서 앱 상수와 맞춘다.
 - 적용 현황 (Task 012, 범위 A): 7.1(`admins`와 `profiles` alter 제외), 7.2(판별 함수 6종, 활성 계정 조건·`is_active_user`·`is_admin` 제외), 7.3(RLS는 테이블 생성 직후 활성화, `admins`·`profiles` 정책 교체 제외)을 마이그레이션 3개로 적용했다. 7.4~7.5의 RPC와 관리자 구조는 기능 Task와 Task 012A에서 새 마이그레이션으로 추가한다. 가입 트리거는 `raw_user_meta_data`의 `display_name` 키를 읽는다.
+- 적용 현황 (Task 012A): 7.1의 `profiles` alter와 `admins`, 7.2의 `is_active_user`·`is_admin`과 판별 함수 6종의 활성 계정 조건, 7.3의 `profiles_update_own` 교체, 7.5의 관리자 함수 6종을 마이그레이션 4개(`add_admin_structure`, `apply_active_user_condition`, `create_admin_functions`, `block_suspended_settlement_items`)로 적용했다. 설계와 달라진 점은 다음과 같다.
+  - `private.is_admin()`은 `authenticated`에도 실행 권한을 주지 않는다. 관리자 함수(소유자 권한) 안에서만 호출하기 때문이다. `private.is_active_user()`만 정책 평가를 위해 `authenticated`에 부여한다.
+  - 보조 함수 `private.mask_email`, `private.delta_percent`를 추가했다. 어떤 역할에도 실행 권한을 주지 않는다.
+  - 조회 함수의 페이지 크기는 기본 20, 상한 100이고 `p_limit` 1 미만은 1로, `p_offset` 음수는 0으로 보정한다.
+  - `admin_get_dashboard()`는 단일 행(총 이벤트·총 사용자·새 이벤트의 값과 증감률, 진행 이벤트 수), `admin_get_stats()`는 월별 추이만 `jsonb`이고 나머지는 컬럼이다. 월 경계는 UTC다.
+  - 권한 테스트에서 정지 계정이 본인 `settlement_items` 행을 읽는 결함을 발견해 7.3의 `settlement_items_select`에 활성 계정 조건을 더했다.
 
 ### 7.1 테이블과 제약
 
@@ -869,7 +875,10 @@ create policy settlement_accounts_select on public.settlement_accounts
   using (private.is_settlement_host(settlement_id) or private.is_settlement_target(settlement_id));
 create policy settlement_items_select on public.settlement_items
   for select to authenticated
-  using (private.is_settlement_host(settlement_id) or user_id = (select auth.uid()));
+  using (
+    private.is_settlement_host(settlement_id)
+    or (user_id = (select auth.uid()) and private.is_active_user())
+  );
 
 -- 관리자 목록 (Task 004A): RLS를 켜고 정책을 만들지 않는다. 클라이언트는 읽기·쓰기 모두 불가
 alter table public.admins enable row level security;
@@ -1031,11 +1040,12 @@ revoke execute on function public.admin_set_user_status(uuid, text) from public,
 grant execute on function public.admin_cancel_event(uuid) to authenticated;
 grant execute on function public.admin_set_user_status(uuid, text) to authenticated;
 
--- 조회 함수는 시그니처만 정한다 (반환 컬럼은 10.4, 10.5절). 본문은 Task 012A에서 작성한다.
---   admin_get_dashboard()                         -> 집계 카드 4종
+-- 조회 함수 4종의 본문은 Task 012A에서 작성해 적용했다 (반환 컬럼은 10.4, 10.5절).
+-- 실제 본문은 supabase/migrations/20261226045323_create_admin_functions.sql을 따른다.
+--   admin_get_dashboard()                         -> 집계 카드 4종 (단일 행)
 --   admin_list_events(p_limit int, p_offset int)  -> 이벤트 행
 --   admin_list_users(p_limit int, p_offset int)   -> 사용자 행 (이메일은 함수 안에서 마스킹)
---   admin_get_stats()                             -> 월별 추이, 단계별 수, 모임 수, 미송금 수
+--   admin_get_stats()                             -> 월별 추이(jsonb), 단계별 수, 모임 수, 미송금 수
 ```
 
 ### 7.6 작성 때 확인할 점

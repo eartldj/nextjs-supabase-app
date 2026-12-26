@@ -234,20 +234,25 @@
   - [x] 같은 이벤트 참여자가 다른 사람의 이메일을 조회할 수 없다
   - [x] 일반 참여자가 초대 코드를 조회할 수 없다
 
-- **Task 012A: 관리자 역할 DB 적용과 권한 함수 구현 (F013)**
-  - Task 004A 설계대로 관리자 목록 테이블(`admins`, 클라이언트 권한 전부 회수)을 추가 (적용 전 확인받음)
-  - 추가(2차 개편): `profiles`에 계정 상태(`status`)와 정지 시각(`suspended_at`) 컬럼 추가(아바타는 기존 `avatar_url` 사용). 본인 수정 컬럼 권한에서 제외. 정지 계정은 DB 쓰기·읽기를 거부. 관리자 쓰기 함수(이벤트 취소, 이용 정지·해제)는 호출자가 관리자인지 확인하고, 본인과 다른 관리자 정지는 거부. 이벤트에 썸네일 컬럼 추가
-  - 일반 사용자가 본인 역할을 바꿀 수 없도록 `admins` 테이블 권한을 전부 회수. 관리자 판별과 집계 함수는 외부에 노출되지 않는 권한 함수로 분리하고 `search_path`를 고정
-  - 관리자 집계 함수는 내부에서 호출자가 관리자인지 확인하고, 아니면 거부
-  - 최초 관리자 지정 절차를 문서화하고, 운영자가 DB에서만 수행
-  - 완료 기준: 테이블 RLS가 유지되고, 타입 재생성 후 타입 검사가 통과한다
+- **Task 012A: 관리자 역할 DB 적용과 권한 함수 구현 (F013)** ✅ - 완료
+  - ✅ Task 004A 설계대로 관리자 목록 테이블(`admins`, 클라이언트 권한 전부 회수)을 추가 (적용 전 확인받음)
+  - ✅ 추가(2차 개편): `profiles`에 계정 상태(`status`)와 정지 시각(`suspended_at`) 컬럼 추가(아바타는 기존 `avatar_url` 사용). 본인 수정 컬럼 권한에서 제외. 정지 계정은 DB 쓰기·읽기를 거부. 관리자 쓰기 함수(이벤트 취소, 이용 정지·해제)는 호출자가 관리자인지 확인하고, 본인과 다른 관리자 정지는 거부. 이벤트에 썸네일 컬럼 추가(`events.image_url`은 Task 012에서 이미 생성되어 추가 작업 없음)
+  - ✅ 일반 사용자가 본인 역할을 바꿀 수 없도록 `admins` 테이블 권한을 전부 회수. 관리자 판별과 집계 함수는 외부에 노출되지 않는 권한 함수로 분리하고 `search_path`를 고정
+  - ✅ 관리자 집계 함수는 내부에서 호출자가 관리자인지 확인하고, 아니면 거부
+  - ✅ 최초 관리자 지정 절차를 문서화하고, 운영자가 DB에서만 수행 (`docs/DATABASE.md` 10.3절. 이번 Task에서는 관리자를 지정하지 않았고 `admins`는 비어 있음)
+  - ✅ 완료 기준: 테이블 RLS가 유지되고(12개 모두 켜짐), 타입 재생성 후 타입 검사가 통과한다
+  - 변경 사항 요약: 마이그레이션 4개(`add_admin_structure`, `apply_active_user_condition`, `create_admin_functions`, `block_suspended_settlement_items`)를 원격에 순서대로 적용. 관리자 함수 6종(조회 4, 쓰기 2)과 보조 함수 2개(`private.mask_email`, `private.delta_percent`), `private.is_active_user`·`private.is_admin` 추가. 롤백되는 트랜잭션으로 권한 테스트 96개 항목 통과, 테스트 데이터는 남지 않음. 보안 권고에 새 경고 없음(관리자 함수 6종의 `authenticated` 실행 가능 경고와 `admins`의 정책 없음 INFO는 의도한 구조, 기존 유출 비밀번호 보호 경고 1건). 타입은 `generate_typescript_types`로 재생성
+  - 권한 테스트 중 발견·수정: 정지 계정이 본인 `settlement_items` 행을 읽을 수 있어 `settlement_items_select`에 활성 계정 조건을 더함
+  - 설계와 달라진 점: `private.is_admin()`은 관리자 함수 안에서만 호출하므로 `authenticated`에 실행 권한을 주지 않음. 조회 함수 페이지 크기는 기본 20, 상한 100
+  - Task 027A 인계: 관리자 조회 함수는 `returns table`이라 생성 타입이 배열이고 `null` 가능 컬럼도 `string`/`number`로 추론됨(`image_url`, `group_name`, `capacity`, `avatar_url`, 증감률). 데이터 계층에서 `null` 처리와 snake_case → camelCase 변환, `phase`·`role`·`status` 문자열 값을 앱 상수로 좁히는 작업이 필요. 오류 코드 문자열(`forbidden`, `event_not_found`, `already_cancelled`, `not_cancellable`, `invalid_status`, `user_not_found`, `cannot_target_self`, `cannot_target_admin`, `same_status`)은 앱 상수와 맞출 것
+  - 정지 검사 인계: 앱 서버의 정지 계정 검사(`proxy`의 `getClaims()` 뒤에 `profiles.status` 확인, 정지 안내 화면)는 이번 범위에 포함하지 않음. 요청마다 조회하는 부담은 구현 후 측정해 적용 범위를 정함 (`docs/DATABASE.md` 10.7절)
 
   ## 테스트 체크리스트
 
-  - [ ] 일반 사용자가 본인 역할을 관리자로 바꾸는 요청이 차단된다
-  - [ ] 일반 사용자가 관리자 집계 함수를 호출하면 거부된다
-  - [ ] 관리자가 집계 함수를 호출하면 결과가 반환된다
-  - [ ] 비로그인 상태로 관리자 집계 함수를 호출하면 거부된다
+  - [x] 일반 사용자가 본인 역할을 관리자로 바꾸는 요청이 차단된다
+  - [x] 일반 사용자가 관리자 집계 함수를 호출하면 거부된다
+  - [x] 관리자가 집계 함수를 호출하면 결과가 반환된다
+  - [x] 비로그인 상태로 관리자 집계 함수를 호출하면 거부된다
 
 - **Task 013: SMTP 설정과 6자리 코드 가입 확인 구현** (F010, F011)
   - SMTP 업체를 비교해 추천안을 제시하고 확인받은 뒤 선정, 발신 도메인의 SPF·DKIM 등록
