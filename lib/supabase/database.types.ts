@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      admins: {
+        Row: {
+          granted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carpool_riders: {
         Row: {
           carpool_id: string
@@ -312,6 +336,8 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          status: string
+          suspended_at: string | null
           updated_at: string
           username: string | null
         }
@@ -322,6 +348,8 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
+          status?: string
+          suspended_at?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -331,6 +359,8 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          status?: string
+          suspended_at?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -454,7 +484,66 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      admin_cancel_event: { Args: { p_event_id: string }; Returns: undefined }
+      admin_get_dashboard: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          new_events_delta: number
+          new_events_this_month: number
+          ongoing_events: number
+          total_events: number
+          total_events_delta: number
+          total_users: number
+          total_users_delta: number
+        }[]
+      }
+      admin_get_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cancelled_count: number
+          group_count: number
+          monthly: Json
+          past_count: number
+          unpaid_count: number
+          upcoming_count: number
+        }[]
+      }
+      admin_list_events: {
+        Args: { p_limit: number; p_offset: number }
+        Returns: {
+          attending_count: number
+          can_cancel: boolean
+          capacity: number
+          created_at: string
+          group_name: string
+          host_name: string
+          id: string
+          image_url: string
+          phase: string
+          starts_at: string
+          title: string
+        }[]
+      }
+      admin_list_users: {
+        Args: { p_limit: number; p_offset: number }
+        Returns: {
+          avatar_url: string
+          can_suspend: boolean
+          created_at: string
+          display_name: string
+          event_count: number
+          group_count: number
+          id: string
+          is_self: boolean
+          masked_email: string
+          role: string
+          status: string
+        }[]
+      }
+      admin_set_user_status: {
+        Args: { p_status: string; p_user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
