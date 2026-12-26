@@ -7,10 +7,10 @@ import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import {
   RESPONSE_STATUS,
   type ResponseStatus,
-  type StoredResponseStatus,
+  type SelectableResponseStatus,
 } from '@/lib/constants/status'
 
-const OPTIONS: { value: StoredResponseStatus; label: string }[] = [
+const OPTIONS: { value: SelectableResponseStatus; label: string }[] = [
   {
     value: RESPONSE_STATUS.ATTENDING,
     label: EVENT_MESSAGES.RESPONSE_ATTENDING,
@@ -33,7 +33,7 @@ function ResponseNotice({ message }: { message: string }) {
 // 정원이 찼을 때 참석 버튼은 막고, 미정·불참은 허용한다.
 // 정원이 찼을 때 참석 버튼은 막고, 미정·불참은 허용한다. 이미 선택된 버튼은 막지 않는다.
 function isOptionBlocked(
-  option: StoredResponseStatus,
+  option: SelectableResponseStatus,
   status: ResponseStatus,
   isFull: boolean,
 ): boolean {
@@ -47,7 +47,7 @@ function ResponseButtons({
 }: {
   status: ResponseStatus
   isFull: boolean
-  onChoose: (next: StoredResponseStatus) => void
+  onChoose: (next: SelectableResponseStatus) => void
 }) {
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -105,7 +105,7 @@ export function ResponseControl({
   if (isCancelled)
     return <ResponseNotice message={EVENT_MESSAGES.RESPONSE_CANCELLED} />
 
-  const choose = (next: StoredResponseStatus) => {
+  const choose = (next: SelectableResponseStatus) => {
     setStatus(next)
     setPending(true)
   }
