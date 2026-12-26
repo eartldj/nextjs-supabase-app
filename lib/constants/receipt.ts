@@ -7,11 +7,10 @@ export const RECEIPT_ACCEPTED_TYPES: readonly string[] = [
   'image/jpeg',
   'image/png',
   'image/webp',
-  'image/heic',
 ]
 
 // tesseract.js 언어 코드. 한글 영수증에 숫자·영문이 섞이므로 함께 쓴다.
-export const RECEIPT_OCR_LANGS = 'kor+eng'
+export const RECEIPT_OCR_LANGS: readonly string[] = ['kor', 'eng']
 
 // 총액 줄을 찾는 키워드. 공백은 지우고 비교하므로 '합 계'도 잡힌다.
 export const RECEIPT_TOTAL_KEYWORDS: readonly string[] = [
