@@ -60,8 +60,8 @@ function toggleId(list: readonly string[], userId: string): string[] {
     : [...list, userId]
 }
 
-// 정산 대상 선택과 개인별 금액 조정을 묶는다. 값이 바뀔 때마다 onChange를 부른다.
-export function useSettlementDraft(
+// 대상 선택과 개인별 금액 조정 상태. 값이 바뀔 때마다 onChange를 부른다.
+function useTargetSelection(
   candidates: SettlementCandidate[],
   onChange: () => void,
 ) {
@@ -69,9 +69,6 @@ export function useSettlementDraft(
     candidates.map((c) => c.userId),
   )
   const [adjusted, setAdjusted] = useState<Record<string, number>>({})
-  const [total, setTotalValue] = useState(0)
-
-  const figures = computeFigures(selected, adjusted, total)
 
   const mutate = (apply: () => void) => {
     apply()
@@ -80,11 +77,7 @@ export function useSettlementDraft(
 
   return {
     selected,
-    total,
-    targets: figures.targets,
-    amountOf: (userId: string) => adjusted[userId] ?? figures.perPerson,
-    hostShare: figures.hostShare,
-    setTotal: (value: number) => mutate(() => setTotalValue(value)),
+    adjusted,
     toggle: (userId: string) =>
       mutate(() => {
         setSelected((prev) => toggleId(prev, userId))
@@ -92,5 +85,35 @@ export function useSettlementDraft(
       }),
     adjust: (userId: string, amount: number) =>
       mutate(() => setAdjusted((prev) => ({ ...prev, [userId]: amount }))),
+  }
+}
+
+// 정산 대상 선택과 개인별 금액 조정을 묶는다. 값이 바뀔 때마다 onChange를 부른다.
+// totalOverride가 있으면(영수증 합계) 직접 입력한 총액 대신 그 값을 총액으로 쓴다.
+export function useSettlementDraft(
+  candidates: SettlementCandidate[],
+  onChange: () => void,
+  totalOverride: number | null = null,
+) {
+  const [manualTotal, setManualTotal] = useState(0)
+  const total = totalOverride ?? manualTotal
+  const { selected, adjusted, toggle, adjust } = useTargetSelection(
+    candidates,
+    onChange,
+  )
+  const figures = computeFigures(selected, adjusted, total)
+
+  return {
+    selected,
+    total,
+    targets: figures.targets,
+    amountOf: (userId: string) => adjusted[userId] ?? figures.perPerson,
+    hostShare: figures.hostShare,
+    setTotal: (value: number) => {
+      setManualTotal(value)
+      onChange()
+    },
+    toggle,
+    adjust,
   }
 }
