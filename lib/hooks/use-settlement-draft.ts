@@ -20,13 +20,26 @@ function buildTargets(
   }))
 }
 
+// 직접 조정한 금액의 합과 아직 조정하지 않은 대상자 수를 센다.
+function summarizeAdjusted(
+  selected: readonly string[],
+  adjusted: Readonly<Record<string, number>>,
+) {
+  const adjustedIds = selected.filter((userId) => userId in adjusted)
+  const adjustedSum = adjustedIds.reduce((acc, id) => acc + adjusted[id], 0)
+  return { adjustedSum, freeCount: selected.length - adjustedIds.length }
+}
+
 // 총액과 대상 목록에서 금액 계산 결과를 한 번에 만든다 (화면 상태와 분리된 순수 계산).
+// 직접 조정한 금액을 뺀 나머지를 조정하지 않은 대상자끼리 균등 분배한다.
 function computeFigures(
   selected: readonly string[],
   adjusted: Readonly<Record<string, number>>,
   total: number,
 ) {
-  const { perPerson } = splitEqually(total, selected.length)
+  const { adjustedSum, freeCount } = summarizeAdjusted(selected, adjusted)
+  const remaining = Math.max(total - adjustedSum, 0)
+  const { perPerson } = splitEqually(remaining, freeCount)
   const targets = buildTargets(selected, adjusted, perPerson)
   const sum = targets.reduce((acc, target) => acc + target.amount, 0)
   return { perPerson, targets, hostShare: total - sum }
