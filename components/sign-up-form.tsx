@@ -42,17 +42,24 @@ function SignUpFooter({ nextPath }: { nextPath: string }) {
   )
 }
 
-type SignUpFieldKey = 'email' | 'password' | 'repeatPassword'
+type SignUpFieldKey = 'displayName' | 'email' | 'password' | 'repeatPassword'
 
 // 입력 칸 순서와 속성. 화면 구조는 이 표를 따라 그린다.
 const SIGN_UP_FIELDS: {
   key: SignUpFieldKey
   id: string
   label: string
-  type: 'email' | 'password'
+  type: 'text' | 'email' | 'password'
   autoComplete: string
   placeholder?: string
 }[] = [
+  {
+    key: 'displayName',
+    id: 'display-name',
+    label: SIGN_UP_MESSAGES.DISPLAY_NAME_LABEL,
+    type: 'text',
+    autoComplete: 'nickname',
+  },
   {
     key: 'email',
     id: 'email',

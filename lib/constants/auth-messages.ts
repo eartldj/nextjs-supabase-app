@@ -19,6 +19,9 @@ export const LOGIN_MESSAGES = {
   SUBMIT: '로그인',
   SUBMITTING: '로그인하는 중입니다',
   FAILED: '이메일 또는 비밀번호를 확인해 주세요.',
+  // 미확인 계정에만 보이는 안내. 비밀번호가 맞아야 도달하므로 가입 여부 노출은 없다.
+  EMAIL_NOT_CONFIRMED:
+    '메일 확인이 필요해요. 가입 때 받은 메일의 링크를 눌러 주세요.',
   SIGN_UP_PROMPT: '아직 계정이 없으신가요?',
   SIGN_UP_LINK: '가입하기',
 } as const
@@ -26,6 +29,7 @@ export const LOGIN_MESSAGES = {
 export const SIGN_UP_MESSAGES = {
   TITLE: '가입',
   DESCRIPTION: '이메일과 비밀번호로 계정을 만들어요.',
+  DISPLAY_NAME_LABEL: '표시 이름',
   EMAIL_LABEL: '이메일',
   PASSWORD_LABEL: '비밀번호',
   REPEAT_PASSWORD_LABEL: '비밀번호 확인',
@@ -35,6 +39,20 @@ export const SIGN_UP_MESSAGES = {
   FAILED: '가입할 수 없어요. 잠시 후 다시 시도해 주세요.',
   LOGIN_PROMPT: '이미 계정이 있으신가요?',
   LOGIN_LINK: '로그인',
+} as const
+
+// 가입 후 안내. 메일 링크를 눌러 확인한다. 이미 가입한 이메일이어도 같은 안내를 보여 준다.
+export const SIGN_UP_SENT_MESSAGES = {
+  TITLE: '메일을 확인해 주세요',
+  DESCRIPTION: '가입한 이메일로 확인 메일을 보냈어요.',
+  BODY: '메일의 링크를 누르면 가입이 완료돼요. 메일이 보이지 않으면 스팸함도 확인해 주세요.',
+  LOGIN_LINK: '로그인 화면으로 가기',
+} as const
+
+export const AUTH_ERROR_MESSAGES = {
+  TITLE: '확인할 수 없는 링크예요',
+  DESCRIPTION: '링크가 만료되었거나 이미 사용되었을 수 있어요.',
+  LOGIN_LINK: '로그인 화면으로 가기',
 } as const
 
 export const FORGOT_PASSWORD_MESSAGES = {

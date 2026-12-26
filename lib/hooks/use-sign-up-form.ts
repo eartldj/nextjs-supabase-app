@@ -6,35 +6,55 @@ import {
   SIGN_UP_MESSAGES,
 } from '@/lib/constants/auth-messages'
 import {
-  AUTH_VERIFY_PATH,
-  buildAuthHref,
-  HOME_PATH,
+  AUTH_CONFIRM_PATH,
+  AUTH_SIGN_UP_SUCCESS_PATH,
 } from '@/lib/constants/routes'
 import { createClient } from '@/lib/supabase/client'
+import { validateDisplayName } from '@/lib/validation/display-name'
 
 type SignUpFields = {
+  displayName: string
   email: string
   password: string
   repeatPassword: string
 }
 
 const EMPTY_FIELDS: SignUpFields = {
+  displayName: '',
   email: '',
   password: '',
   repeatPassword: '',
 }
 
-// 메일 링크 방식의 emailRedirectTo는 Task 013에서 6자리 코드 방식으로 바꾸며 제거한다.
-async function requestSignUp({ email, password }: SignUpFields) {
+// 메일 링크를 누르면 확인 경로에서 세션을 만든 뒤 nextPath로 보낸다.
+// display_name은 가입 트리거가 프로필의 full_name에 저장한다.
+async function requestSignUp(
+  { displayName, email, password }: SignUpFields,
+  nextPath: string,
+) {
+  const redirectTo = new URL(AUTH_CONFIRM_PATH, window.location.origin)
+  redirectTo.searchParams.set('next', nextPath)
   const { error } = await createClient().auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${window.location.origin}${HOME_PATH}` },
+    options: {
+      emailRedirectTo: redirectTo.toString(),
+      data: { display_name: displayName.trim() },
+    },
   })
   if (error) throw error
 }
 
-// 가입 폼 상태와 제출 동작. 성공하면 가입 코드 화면으로 복귀 경로를 이어서 보낸다.
+function validateFields(fields: SignUpFields): string | null {
+  const nameError = validateDisplayName(fields.displayName)
+  if (nameError) return nameError
+  if (fields.password !== fields.repeatPassword) {
+    return SIGN_UP_MESSAGES.PASSWORD_MISMATCH
+  }
+  return null
+}
+
+// 가입 폼 상태와 제출 동작. 성공하면 메일 확인 안내 화면으로 이동한다.
 export function useSignUpForm(nextPath: string) {
   const router = useRouter()
   const [fields, setFields] = useState<SignUpFields>(EMPTY_FIELDS)
@@ -46,15 +66,13 @@ export function useSignUpForm(nextPath: string) {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setError(null)
-    if (fields.password !== fields.repeatPassword) {
-      setError(SIGN_UP_MESSAGES.PASSWORD_MISMATCH)
-      return
-    }
+    const invalid = validateFields(fields)
+    setError(invalid)
+    if (invalid) return
     setIsLoading(true)
     try {
-      await requestSignUp(fields)
-      router.push(buildAuthHref(AUTH_VERIFY_PATH, nextPath))
+      await requestSignUp(fields, nextPath)
+      router.push(AUTH_SIGN_UP_SUCCESS_PATH)
     } catch (caught: unknown) {
       console.error(AUTH_LOG_MESSAGES.SIGN_UP_FAILED, caught)
       setError(SIGN_UP_MESSAGES.FAILED)

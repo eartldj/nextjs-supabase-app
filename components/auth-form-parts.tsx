@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 type AuthFieldProps = {
   id: string
   label: string
-  type: 'email' | 'password'
+  type: 'text' | 'email' | 'password'
   value: string
   autoComplete: string
   onChange: (value: string) => void
