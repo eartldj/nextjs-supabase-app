@@ -548,6 +548,7 @@ export type Database = {
         Args: { p_description: string; p_name: string }
         Returns: string
       }
+      delete_group: { Args: { p_group_id: string }; Returns: undefined }
       get_group_invite_code: { Args: { p_group_id: string }; Returns: string }
       is_group_invite_code: { Args: { p_code: string }; Returns: boolean }
       join_group_by_code: { Args: { p_code: string }; Returns: string }
