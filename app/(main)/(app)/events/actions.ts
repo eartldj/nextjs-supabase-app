@@ -1,0 +1,161 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+
+import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
+import {
+  EVENT_LOG_MESSAGES,
+  EVENT_RPC,
+  EVENT_RPC_ERROR,
+} from '@/lib/constants/event-rpc'
+import { UUID_PATTERN } from '@/lib/constants/group-rpc'
+import { buildEventPath, buildGroupPath } from '@/lib/constants/routes'
+import { fromDateTimeLocalValue } from '@/lib/format-datetime'
+import type { Database } from '@/lib/supabase/database.types'
+import { createSignedInClient } from '@/lib/supabase/signed-in-client'
+import {
+  validateEventForm,
+  type EventFormErrors,
+  type EventFormInput,
+} from '@/lib/validation/event'
+
+export type EventActionResult = {
+  errors: EventFormErrors | null
+  message: string | null
+}
+
+type Functions = Database['public']['Functions']
+type CreateArgs = Functions['create_event']['Args']
+type UpdateArgs = Functions['update_event']['Args']
+type EventArgs = Omit<UpdateArgs, 'p_event_id'>
+
+const RPC_ERROR_MESSAGES: Record<string, string> = {
+  [EVENT_RPC_ERROR.STARTS_IN_PAST]: EVENT_MESSAGES.FORM_STARTS_AT_PAST,
+  [EVENT_RPC_ERROR.CAPACITY_BELOW_ATTENDING]:
+    EVENT_MESSAGES.FORM_CAPACITY_BELOW_ATTENDING,
+  [EVENT_RPC_ERROR.ALREADY_CANCELLED]: EVENT_MESSAGES.ALREADY_CANCELLED,
+  [EVENT_RPC_ERROR.NOT_CANCELLABLE]: EVENT_MESSAGES.CANCEL_STARTED,
+}
+
+function failure(message: string): EventActionResult {
+  return { errors: null, message }
+}
+
+const INPUT_KEYS = [
+  'title',
+  'startsAt',
+  'location',
+  'description',
+  'capacity',
+] as const
+
+function isEventInput(input: unknown): input is EventFormInput {
+  if (typeof input !== 'object' || input === null) return false
+  const record = input as Record<string, unknown>
+  return INPUT_KEYS.every((key) => typeof record[key] === 'string')
+}
+
+// 클라이언트 검증은 우회될 수 있으므로 서버에서 다시 검증하고 DB 인자로 바꾼다
+function parseEventInput(
+  input: unknown,
+): { args: EventArgs } | { result: EventActionResult } {
+  if (!isEventInput(input)) {
+    return { result: failure(EVENT_MESSAGES.SAVE_FAILED) }
+  }
+  const errors = validateEventForm(input)
+  if (Object.keys(errors).length > 0) {
+    return { result: { errors, message: null } }
+  }
+  const startsAt = fromDateTimeLocalValue(input.startsAt)
+  if (!startsAt) {
+    return { result: failure(EVENT_MESSAGES.FORM_STARTS_AT_INVALID) }
+  }
+  const capacity = input.capacity.trim()
+  return {
+    args: {
+      p_title: input.title,
+      p_starts_at: startsAt,
+      p_location: input.location,
+      p_description: input.description,
+      // 생성 타입은 null 허용을 표현하지 못한다. null은 정원 제한 없음이다
+      p_capacity: (capacity ? Number(capacity) : null) as number,
+    },
+  }
+}
+
+export async function createEventAction(
+  groupId: string | null,
+  input: EventFormInput,
+): Promise<EventActionResult> {
+  if (groupId !== null && !UUID_PATTERN.test(String(groupId))) {
+    return failure(EVENT_MESSAGES.SAVE_FAILED)
+  }
+  const parsed = parseEventInput(input)
+  if ('result' in parsed) return parsed.result
+  const supabase = await createSignedInClient()
+  if (!supabase) return failure(EVENT_MESSAGES.LOGIN_REQUIRED)
+
+  // 단독 이벤트는 모임 id가 null이다
+  const args: CreateArgs = { ...parsed.args, p_group_id: groupId as string }
+  const { data: eventId, error } = await supabase.rpc(EVENT_RPC.CREATE, args)
+  if (error || !eventId) {
+    console.error(EVENT_LOG_MESSAGES.CREATE_FAILED, error)
+    return failure(
+      RPC_ERROR_MESSAGES[error?.message ?? ''] ?? EVENT_MESSAGES.SAVE_FAILED,
+    )
+  }
+  if (groupId) revalidatePath(buildGroupPath(groupId))
+  // redirect는 예외로 동작하므로 try 밖에서 호출한다
+  redirect(buildEventPath(eventId))
+}
+
+// 주최자만 수정할 수 있다. 권한과 정원 검사는 DB 함수가 한다
+export async function updateEventAction(
+  eventId: string,
+  input: EventFormInput,
+): Promise<EventActionResult> {
+  if (typeof eventId !== 'string' || !UUID_PATTERN.test(eventId)) {
+    return failure(EVENT_MESSAGES.SAVE_FAILED)
+  }
+  const parsed = parseEventInput(input)
+  if ('result' in parsed) return parsed.result
+  const supabase = await createSignedInClient()
+  if (!supabase) return failure(EVENT_MESSAGES.LOGIN_REQUIRED)
+
+  const { error } = await supabase.rpc(EVENT_RPC.UPDATE, {
+    ...parsed.args,
+    p_event_id: eventId,
+  })
+  if (error) {
+    console.error(EVENT_LOG_MESSAGES.UPDATE_FAILED, error)
+    return failure(
+      RPC_ERROR_MESSAGES[error.message] ?? EVENT_MESSAGES.SAVE_FAILED,
+    )
+  }
+  revalidatePath(buildEventPath(eventId))
+  redirect(buildEventPath(eventId))
+}
+
+// 삭제하지 않고 '취소됨'으로 바꾼다
+export async function cancelEventAction(
+  eventId: string,
+): Promise<EventActionResult> {
+  if (typeof eventId !== 'string' || !UUID_PATTERN.test(eventId)) {
+    return failure(EVENT_MESSAGES.CANCEL_FAILED)
+  }
+  const supabase = await createSignedInClient()
+  if (!supabase) return failure(EVENT_MESSAGES.LOGIN_REQUIRED)
+
+  const { error } = await supabase.rpc(EVENT_RPC.CANCEL, {
+    p_event_id: eventId,
+  })
+  if (error) {
+    console.error(EVENT_LOG_MESSAGES.CANCEL_FAILED, error)
+    return failure(
+      RPC_ERROR_MESSAGES[error.message] ?? EVENT_MESSAGES.CANCEL_FAILED,
+    )
+  }
+  revalidatePath(buildEventPath(eventId))
+  redirect(buildEventPath(eventId))
+}

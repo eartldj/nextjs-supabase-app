@@ -21,6 +21,7 @@ import {
 import { toSafeNextPath } from '@/lib/auth/next-path'
 import { resolveInviteDestination } from '@/lib/group/join-invite'
 import { createClient } from '@/lib/supabase/server'
+import { createSignedInClient } from '@/lib/supabase/signed-in-client'
 import {
   hasGroupFormErrors,
   validateGroupForm,
@@ -38,13 +39,6 @@ export type GroupActionResult = {
 
 function failure(message: string): CreateGroupResult {
   return { errors: null, message }
-}
-
-// 로그인한 사용자만 쓰는 액션이라 세션이 없으면 거절한다 (DB 함수도 한 번 더 검사한다)
-async function createSignedInClient() {
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
-  return data ? supabase : null
 }
 
 // 클라이언트 검증은 우회될 수 있으므로 서버에서 다시 검증한다.
