@@ -30,12 +30,11 @@ export const EVENT_MESSAGES = {
   LOGIN_REQUIRED: '로그인이 필요해요.',
   VIEW_DETAIL: '이벤트 상세로 이동',
   GROUP_EVENT: '모임 이벤트',
-  FORM_SAVE_PENDING: '저장은 실제 데이터 연결 단계(Task 016)에서 동작해요.',
+  EDIT_CANCELLED: '취소된 이벤트는 수정할 수 없어요.',
   FORM_CANCEL_EVENT: '이벤트 취소',
   CANCEL_TITLE: '이벤트를 취소할까요?',
   CANCEL_DESCRIPTION: '취소해도 이벤트는 삭제되지 않고 "취소됨"으로 남아요.',
   CANCEL_CONFIRM: '취소하기',
-  CANCEL_PENDING: '취소는 실제 데이터 연결 단계(Task 016)에서 동작해요.',
 
   // 상세 상단
   LOCATION_EMPTY: '장소 미정',

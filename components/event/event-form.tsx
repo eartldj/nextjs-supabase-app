@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
-import { useEventForm } from '@/lib/hooks/use-event-form'
+import { useEventForm, type EventFormTarget } from '@/lib/hooks/use-event-form'
 import type { EventFormErrors, EventFormInput } from '@/lib/validation/event'
 
 type FieldKey = keyof EventFormInput
@@ -144,6 +144,7 @@ type EventFormProps = {
   initial: EventFormInput
   submitLabel: string
   groupLabel: string
+  target: EventFormTarget
   // 취소 버튼 등 폼 하단에 더 둘 요소
   footer?: React.ReactNode
 }
@@ -153,9 +154,10 @@ export function EventForm({
   initial,
   submitLabel,
   groupLabel,
+  target,
   footer,
 }: EventFormProps) {
-  const form = useEventForm(initial)
+  const form = useEventForm(initial, target)
   return (
     <form onSubmit={form.submit} noValidate className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">
@@ -166,13 +168,9 @@ export function EventForm({
         errors={form.errors}
         onChange={form.update}
       />
-      {form.isValid && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {EVENT_MESSAGES.FORM_SAVE_PENDING}
-        </p>
-      )}
-      <Button type="submit" size="xl">
-        {submitLabel}
+      <FieldError message={form.message ?? undefined} />
+      <Button type="submit" size="xl" disabled={form.isPending}>
+        {form.isPending ? EVENT_MESSAGES.FORM_SUBMITTING : submitLabel}
       </Button>
       {footer}
     </form>

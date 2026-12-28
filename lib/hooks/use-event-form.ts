@@ -1,30 +1,49 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, useTransition, type FormEvent } from 'react'
 
+import {
+  createEventAction,
+  updateEventAction,
+} from '@/app/(main)/(app)/events/actions'
 import {
   validateEventForm,
   type EventFormErrors,
   type EventFormInput,
 } from '@/lib/validation/event'
 
-// 이벤트 만들기·수정 폼의 입력값과 오류를 묶는다. 저장 연결은 Task 016에서 한다.
-export function useEventForm(initial: EventFormInput) {
+export type EventFormTarget =
+  { mode: 'create'; groupId: string | null } | { mode: 'edit'; eventId: string }
+
+function saveEvent(target: EventFormTarget, values: EventFormInput) {
+  return target.mode === 'edit'
+    ? updateEventAction(target.eventId, values)
+    : createEventAction(target.groupId, values)
+}
+
+// 이벤트 만들기·수정 폼의 입력값, 오류, 제출 상태를 묶는다. 성공하면 서버가 상세로 이동시킨다.
+export function useEventForm(initial: EventFormInput, target: EventFormTarget) {
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<EventFormErrors>({})
-  const [isValid, setIsValid] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
 
   const update = (key: keyof EventFormInput, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }))
-    setIsValid(false)
   }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const next = validateEventForm(values)
     setErrors(next)
-    setIsValid(Object.keys(next).length === 0)
+    setMessage(null)
+    if (Object.keys(next).length > 0) return
+    startTransition(async () => {
+      const result = await saveEvent(target, values)
+      if (result.errors) setErrors(result.errors)
+      setMessage(result.message)
+    })
   }
 
-  return { values, errors, isValid, update, submit }
+  return { values, errors, message, isPending, update, submit }
 }
