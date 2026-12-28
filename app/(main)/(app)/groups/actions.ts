@@ -7,11 +7,13 @@ import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
 import {
   GROUP_LOG_MESSAGES,
   GROUP_RPC,
+  GROUP_RPC_ERROR,
+  GROUP_TABLE,
   INVITE_CODE_PATTERN,
   UUID_PATTERN,
 } from '@/lib/constants/group-rpc'
 import { INVITE_MESSAGES } from '@/lib/constants/invite-messages'
-import { buildGroupPath } from '@/lib/constants/routes'
+import { buildGroupPath, HOME_PATH } from '@/lib/constants/routes'
 import { createClient } from '@/lib/supabase/server'
 import {
   hasGroupFormErrors,
@@ -64,6 +66,65 @@ export async function createGroupAction(
   }
   // redirect는 예외로 동작하므로 try 밖에서 호출한다
   redirect(buildGroupPath(groupId))
+}
+
+// 주최자만 수정할 수 있다. 권한은 RLS가 판단하고, 0건이면 권한이 없거나 모임이 없는 것이다.
+export async function updateGroupAction(
+  groupId: string,
+  name: string,
+  description: string,
+): Promise<CreateGroupResult> {
+  if (
+    typeof groupId !== 'string' ||
+    !UUID_PATTERN.test(groupId) ||
+    typeof name !== 'string' ||
+    typeof description !== 'string'
+  ) {
+    return failure(GROUP_MESSAGES.EDIT_SAVE_FAILED)
+  }
+  const errors = validateGroupForm(name, description)
+  if (hasGroupFormErrors(errors)) return { errors, message: null }
+
+  const supabase = await createSignedInClient()
+  if (!supabase) return failure(GROUP_MESSAGES.LOGIN_REQUIRED)
+
+  const { data, error } = await supabase
+    .from(GROUP_TABLE.GROUPS)
+    .update({ name: name.trim(), description: description.trim() || null })
+    .eq('id', groupId)
+    .select('id')
+  if (error || data.length === 0) {
+    console.error(GROUP_LOG_MESSAGES.UPDATE_FAILED, error)
+    return failure(GROUP_MESSAGES.EDIT_SAVE_FAILED)
+  }
+  revalidatePath(buildGroupPath(groupId))
+  redirect(buildGroupPath(groupId))
+}
+
+// 주최자만 삭제할 수 있고 이벤트가 있는 모임은 DB 함수가 거절한다.
+export async function deleteGroupAction(
+  groupId: string,
+): Promise<GroupActionResult> {
+  if (typeof groupId !== 'string' || !UUID_PATTERN.test(groupId)) {
+    return { message: GROUP_MESSAGES.DELETE_FAILED }
+  }
+  const supabase = await createSignedInClient()
+  if (!supabase) return { message: GROUP_MESSAGES.LOGIN_REQUIRED }
+
+  const { error } = await supabase.rpc(GROUP_RPC.DELETE, {
+    p_group_id: groupId,
+  })
+  if (error) {
+    console.error(GROUP_LOG_MESSAGES.DELETE_FAILED, error)
+    return {
+      message:
+        error.message === GROUP_RPC_ERROR.HAS_EVENTS
+          ? GROUP_MESSAGES.DELETE_HAS_EVENTS
+          : GROUP_MESSAGES.DELETE_FAILED,
+    }
+  }
+  revalidatePath(HOME_PATH)
+  redirect(HOME_PATH)
 }
 
 // 초대 코드로 모임에 가입한다. 이미 멤버여도 같은 모임 상세로 이동한다.

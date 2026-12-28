@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
-import { useGroupForm } from '@/lib/hooks/use-group-form'
+import { useGroupForm, type GroupFormInitial } from '@/lib/hooks/use-group-form'
 import type { GroupFormErrors } from '@/lib/validation/group'
 
 const NAME_ID = 'group-name'
@@ -94,9 +94,18 @@ function GroupFormFields({
   )
 }
 
-// 모임 만들기 폼. 검증을 통과하면 서버에서 저장하고 모임 상세로 이동한다.
-export function GroupForm() {
-  const form = useGroupForm()
+function submitLabel(isEdit: boolean, isPending: boolean): string {
+  if (isEdit) {
+    return isPending
+      ? GROUP_MESSAGES.EDIT_SUBMITTING
+      : GROUP_MESSAGES.EDIT_SUBMIT
+  }
+  return isPending ? GROUP_MESSAGES.NEW_SUBMITTING : GROUP_MESSAGES.NEW_SUBMIT
+}
+
+// 모임 만들기·수정 폼. 검증을 통과하면 서버에서 저장하고 모임 상세로 이동한다.
+export function GroupForm({ initial }: { initial?: GroupFormInitial }) {
+  const form = useGroupForm(initial)
   return (
     <form onSubmit={form.submit} noValidate className="flex flex-col gap-6">
       <GroupFormFields
@@ -108,9 +117,7 @@ export function GroupForm() {
       />
       <FieldError message={form.message} />
       <Button type="submit" size="xl" disabled={form.isPending}>
-        {form.isPending
-          ? GROUP_MESSAGES.NEW_SUBMITTING
-          : GROUP_MESSAGES.NEW_SUBMIT}
+        {submitLabel(initial !== undefined, form.isPending)}
       </Button>
     </form>
   )

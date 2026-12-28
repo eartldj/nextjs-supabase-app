@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 
-import { AdminDialog } from '@/components/admin/admin-dialog'
+import { ModalDialog } from '@/components/modal-dialog'
 import { UserDetail } from '@/components/admin/users/user-detail'
 import { UserFilters } from '@/components/admin/users/user-filters'
 import { UserTable } from '@/components/admin/users/user-table'
@@ -34,13 +34,15 @@ function UserDialogs({ manager }: { manager: UserManager }) {
   const copy = toggleCopy(manager.resumeMode)
   return (
     <>
-      <AdminDialog
+      <ModalDialog
+        closeLabel={ADMIN_MESSAGES.CLOSE}
+        closeContent={ADMIN_MESSAGES.CLOSE}
         open={manager.detail !== null}
         title={ADMIN_MESSAGES.DETAIL}
         onClose={manager.closeDetail}
       >
         {manager.detail && <UserDetail row={manager.detail} />}
-      </AdminDialog>
+      </ModalDialog>
       <ConfirmDialog
         open={manager.toggleTarget !== null}
         onOpenChange={(open) => {

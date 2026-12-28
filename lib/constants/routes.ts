@@ -40,6 +40,10 @@ export function buildGroupPath(groupId: string): string {
   return `/groups/${encodeURIComponent(groupId)}`
 }
 
+export function buildGroupEditPath(groupId: string): string {
+  return `${buildGroupPath(groupId)}/edit`
+}
+
 // 모임 이벤트를 만들 때 모임을 미리 정해 두는 경로 (주최자가 모임 상세에서 이동)
 export function buildEventNewPath(groupId: string): string {
   return `${EVENT_NEW_PATH}?groupId=${encodeURIComponent(groupId)}`

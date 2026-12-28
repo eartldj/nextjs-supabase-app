@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 
-import { AdminDialog } from '@/components/admin/admin-dialog'
+import { ModalDialog } from '@/components/modal-dialog'
 import { EventDetail } from '@/components/admin/events/event-detail'
 import { EventFilters } from '@/components/admin/events/event-filters'
 import { EventTable } from '@/components/admin/events/event-table'
@@ -19,13 +19,15 @@ type EventManager = ReturnType<typeof useEventManager>
 function EventDialogs({ manager }: { manager: EventManager }) {
   return (
     <>
-      <AdminDialog
+      <ModalDialog
+        closeLabel={ADMIN_MESSAGES.CLOSE}
+        closeContent={ADMIN_MESSAGES.CLOSE}
         open={manager.detail !== null}
         title={ADMIN_MESSAGES.DETAIL}
         onClose={manager.closeDetail}
       >
         {manager.detail && <EventDetail row={manager.detail} />}
-      </AdminDialog>
+      </ModalDialog>
       <ConfirmDialog
         open={manager.cancelTarget !== null}
         onOpenChange={(open) => {

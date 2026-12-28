@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
 import { buildEventNewPath, buildEventPath } from '@/lib/constants/routes'
 import type { GroupEventItem } from '@/lib/data/repository'
@@ -44,6 +45,21 @@ type GroupEventsSectionProps = {
   isOwner: boolean
 }
 
+function EventGroup({
+  title,
+  events,
+}: {
+  title: string
+  events: GroupEventItem[]
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <EventList events={events} />
+    </div>
+  )
+}
+
 // 이벤트 만들기 버튼은 주최자에게만 보이고, 모임을 미리 정해 이동한다.
 export function GroupEventsSection({
   groupId,
@@ -52,26 +68,21 @@ export function GroupEventsSection({
   isOwner,
 }: GroupEventsSectionProps) {
   return (
-    <section className="flex flex-col gap-4">
-      {isOwner && (
-        <Button asChild>
-          <Link href={buildEventNewPath(groupId)}>
-            {GROUP_MESSAGES.CREATE_EVENT}
-          </Link>
-        </Button>
-      )}
-      <div className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold">
-          {GROUP_MESSAGES.EVENTS_UPCOMING_TITLE}
-        </h2>
-        <EventList events={upcoming} />
-      </div>
-      <div className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold">
-          {GROUP_MESSAGES.EVENTS_PAST_TITLE}
-        </h2>
-        <EventList events={past} />
-      </div>
-    </section>
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-4">
+        {isOwner && (
+          <Button asChild>
+            <Link href={buildEventNewPath(groupId)}>
+              {GROUP_MESSAGES.CREATE_EVENT}
+            </Link>
+          </Button>
+        )}
+        <EventGroup
+          title={GROUP_MESSAGES.EVENTS_UPCOMING_TITLE}
+          events={upcoming}
+        />
+        <EventGroup title={GROUP_MESSAGES.EVENTS_PAST_TITLE} events={past} />
+      </CardContent>
+    </Card>
   )
 }
