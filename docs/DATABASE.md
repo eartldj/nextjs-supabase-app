@@ -556,6 +556,13 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
   - 조회 함수의 페이지 크기는 기본 20, 상한 100이고 `p_limit` 1 미만은 1로, `p_offset` 음수는 0으로 보정한다.
   - `admin_get_dashboard()`는 단일 행(총 이벤트·총 사용자·새 이벤트의 값과 증감률, 진행 이벤트 수), `admin_get_stats()`는 월별 추이만 `jsonb`이고 나머지는 컬럼이다. 월 경계는 UTC다.
   - 권한 테스트에서 정지 계정이 본인 `settlement_items` 행을 읽는 결함을 발견해 7.3의 `settlement_items_select`에 활성 계정 조건을 더했다.
+- 적용 현황 (Task 015): 5.2의 모임 함수를 마이그레이션 2개(`create_group_functions`, `add_group_invite_check`)로 적용했다. 모두 `security definer`, `search_path` 빈 값이고 오류 코드는 `forbidden`, `invalid_input`, `invalid_code` 세 가지다.
+  - `create_group(p_name, p_description)`: 모임과 주최자 멤버를 한 번에 만들고 모임 id를 반환. 이름·소개는 앞뒤 공백을 지우고 길이를 검사(1~50자, 500자 이하). 초대 코드는 컬럼 기본값(난수)
+  - `join_group_by_code(p_code)`: 코드가 맞으면 가입하고 모임 id를 반환. 이미 멤버여도 오류 없이 같은 id를 반환. 코드가 없거나 틀리면 `invalid_code`
+  - `get_group_invite_code(p_group_id)`, `regenerate_group_invite_code(p_group_id)`: 주최자만. 재발급은 단일 update라 이전 코드가 즉시 무효이고 멤버는 유지
+  - `list_group_members(p_group_id)`: 같은 모임 멤버만. `user_id`, `display_name`, `is_owner`만 반환하고 이메일은 반환하지 않음
+  - `is_group_invite_code(p_code)`: 설계에 없던 함수. 초대 화면이 가입 버튼을 보여 줄지 정하려고 추가했고 true/false만 반환한다. 비로그인(`anon`)도 호출할 수 있다. 이벤트 초대 미리보기와 호출 제한 방식은 Task 017에서 `get_invite_preview`와 함께 결정한다
+  - 이 함수들은 `authenticated`가 실행할 수 있는 `security definer`라 보안 권고(0029)에 경고로 나타난다. 의도한 것이며 함수 안에서 호출자를 검사한다.
 
 ### 7.1 테이블과 제약
 
