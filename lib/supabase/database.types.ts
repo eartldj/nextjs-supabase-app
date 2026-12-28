@@ -544,6 +544,18 @@ export type Database = {
         Args: { p_status: string; p_user_id: string }
         Returns: undefined
       }
+      cancel_event: { Args: { p_event_id: string }; Returns: undefined }
+      create_event: {
+        Args: {
+          p_capacity: number
+          p_description: string
+          p_group_id: string
+          p_location: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: string
+      }
       create_group: {
         Args: { p_description: string; p_name: string }
         Returns: string
@@ -574,6 +586,17 @@ export type Database = {
       regenerate_group_invite_code: {
         Args: { p_group_id: string }
         Returns: string
+      }
+      update_event: {
+        Args: {
+          p_capacity: number
+          p_description: string
+          p_event_id: string
+          p_location: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
