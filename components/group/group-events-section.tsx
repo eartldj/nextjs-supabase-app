@@ -4,9 +4,29 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
 import { buildEventNewPath, buildEventPath } from '@/lib/constants/routes'
+import { getEventPhase } from '@/lib/data/derive'
 import type { GroupEventItem } from '@/lib/data/repository'
 import { formatKoreanDateTime } from '@/lib/format-datetime'
 import { StatusBadge } from '@/components/status-badge'
+
+function EventItem({ event }: { event: GroupEventItem }) {
+  return (
+    <li>
+      <Link
+        href={buildEventPath(event.id)}
+        className="flex flex-col gap-1 rounded-md p-1 hover:bg-accent"
+      >
+        <span className="flex items-center gap-2">
+          <span className="truncate font-medium">{event.title}</span>
+          <StatusBadge kind="event" status={getEventPhase(event, new Date())} />
+        </span>
+        <span className="text-sm text-muted-foreground">
+          {formatKoreanDateTime(event.starts_at)}
+        </span>
+      </Link>
+    </li>
+  )
+}
 
 function EventList({ events }: { events: GroupEventItem[] }) {
   if (events.length === 0) {
@@ -19,20 +39,7 @@ function EventList({ events }: { events: GroupEventItem[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {events.map((event) => (
-        <li key={event.id}>
-          <Link
-            href={buildEventPath(event.id)}
-            className="flex flex-col gap-1 rounded-md p-1 hover:bg-accent"
-          >
-            <span className="flex items-center gap-2">
-              <span className="truncate font-medium">{event.title}</span>
-              <StatusBadge kind="event" status={event.status} />
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {formatKoreanDateTime(event.starts_at)}
-            </span>
-          </Link>
-        </li>
+        <EventItem key={event.id} event={event} />
       ))}
     </ul>
   )

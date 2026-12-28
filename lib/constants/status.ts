@@ -37,11 +37,6 @@ export const EVENT_STATUS = {
 
 export type EventStatus = (typeof EVENT_STATUS)[keyof typeof EVENT_STATUS]
 
-export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
-  [EVENT_STATUS.SCHEDULED]: '예정',
-  [EVENT_STATUS.CANCELLED]: '취소됨',
-}
-
 export const SETTLEMENT_TYPE = {
   GENERAL: 'general',
   CARPOOL: 'carpool',
@@ -83,7 +78,7 @@ export const USER_STATUS_LABELS: Record<UserStatus, string> = {
   [USER_STATUS.SUSPENDED]: '정지',
 }
 
-// 관리자 집계용 이벤트 단계. 예정이면서 시작 시각이 지난 이벤트는 종료로 본다.
+// 화면 표시와 관리자 집계에 쓰는 이벤트 단계. 예정이면서 시작 시각이 지난 이벤트는 종료로 본다.
 export const EVENT_PHASE = {
   UPCOMING: 'upcoming',
   PAST: 'past',
@@ -91,3 +86,9 @@ export const EVENT_PHASE = {
 } as const
 
 export type EventPhase = (typeof EVENT_PHASE)[keyof typeof EVENT_PHASE]
+
+export const EVENT_PHASE_LABELS: Record<EventPhase, string> = {
+  [EVENT_PHASE.UPCOMING]: '예정',
+  [EVENT_PHASE.PAST]: '종료',
+  [EVENT_PHASE.CANCELLED]: '취소됨',
+}

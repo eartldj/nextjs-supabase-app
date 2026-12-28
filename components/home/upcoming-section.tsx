@@ -3,6 +3,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { HOME_MESSAGES } from '@/lib/constants/home-messages'
 import { buildEventPath } from '@/lib/constants/routes'
 import { EVENT_STATUS } from '@/lib/constants/status'
+import { getEventPhase } from '@/lib/data/derive'
 import type { HomeEventItem } from '@/lib/data/repository'
 import { formatKoreanDateTime } from '@/lib/format-datetime'
 
@@ -23,7 +24,10 @@ function UpcomingItem({ item }: { item: HomeEventItem }) {
         summary={buildSummary(item)}
         trailing={
           isCancelled ? (
-            <StatusBadge kind="event" status={event.status} />
+            <StatusBadge
+              kind="event"
+              status={getEventPhase(event, new Date())}
+            />
           ) : (
             <StatusBadge kind="response" status={myStatus} />
           )

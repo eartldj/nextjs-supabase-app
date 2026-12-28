@@ -51,8 +51,11 @@ export function compareByStartDesc(a: Event, b: Event): number {
   return compareByStartAsc(b, a)
 }
 
-// 관리자 집계용 이벤트 단계. 취소는 상태가 우선이고, 나머지는 시작 시각으로 예정·종료를 나눈다.
-export function getEventPhase(event: Event, now: Date): EventPhase {
+// 화면에 보여 줄 이벤트 단계. 취소는 상태가 우선이고, 나머지는 시작 시각으로 예정·종료를 나눈다.
+export function getEventPhase(
+  event: Pick<Event, 'status' | 'starts_at'>,
+  now: Date,
+): EventPhase {
   if (event.status === EVENT_STATUS.CANCELLED) return EVENT_PHASE.CANCELLED
   return isUpcoming(event.starts_at, now)
     ? EVENT_PHASE.UPCOMING
