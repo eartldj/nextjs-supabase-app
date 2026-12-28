@@ -27,7 +27,7 @@ export function GroupJoinButton({ code }: { code: string }) {
         disabled={isPending}
         onClick={join}
       >
-        {isPending ? INVITE_MESSAGES.GROUP_JOINING : INVITE_MESSAGES.GROUP_JOIN}
+        {isPending ? INVITE_MESSAGES.GROUP_JOINING : INVITE_MESSAGES.JOIN}
       </Button>
       {message && (
         <p role="alert" className="text-sm text-red-500">
