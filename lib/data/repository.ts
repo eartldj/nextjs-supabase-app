@@ -83,7 +83,8 @@ export type GroupDetail = {
 }
 
 export type EventDetail = {
-  event: Event
+  // 초대 코드는 상세 화면에 싣지 않는다
+  event: Omit<Event, 'invite_code'>
   groupName: string | null
   canManage: boolean
   myStatus: ResponseStatus

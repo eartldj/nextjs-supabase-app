@@ -1,0 +1,34 @@
+// 이벤트 관련 DB 함수 이름, 조회 컬럼, 고정 오류 코드.
+export const EVENT_RPC = {
+  CREATE: 'create_event',
+  UPDATE: 'update_event',
+  CANCEL: 'cancel_event',
+} as const
+
+// 클라이언트는 select('*')를 쓸 수 없으므로 컬럼을 직접 적는다 (invite_code 제외)
+export const EVENT_COLUMNS =
+  'id, group_id, host_id, title, starts_at, location, description, capacity, status, image_url, created_at'
+
+export const EVENT_TABLE = {
+  EVENTS: 'events',
+  GROUPS: 'groups',
+  RESPONSES: 'event_responses',
+} as const
+
+// DB 함수가 던지는 고정 오류 코드 (supabase/migrations/*_create_event_functions.sql)
+export const EVENT_RPC_ERROR = {
+  STARTS_IN_PAST: 'starts_in_past',
+  CAPACITY_BELOW_ATTENDING: 'capacity_below_attending',
+  ALREADY_CANCELLED: 'already_cancelled',
+  NOT_CANCELLABLE: 'not_cancellable',
+} as const
+
+export const EVENT_LOG_MESSAGES = {
+  CREATE_FAILED: '[event] 이벤트 생성 실패',
+  UPDATE_FAILED: '[event] 이벤트 수정 실패',
+  CANCEL_FAILED: '[event] 이벤트 취소 실패',
+  FETCH_EVENT: '[event] 이벤트 조회 실패',
+  FETCH_GROUP_NAME: '[event] 모임 이름 조회 실패',
+  FETCH_RESPONSE: '[event] 내 응답 조회 실패',
+  FETCH_ATTENDING: '[event] 참석 인원 조회 실패',
+} as const
