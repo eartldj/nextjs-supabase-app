@@ -1,6 +1,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
+import { joinAfterLoginAction } from '@/app/(main)/(app)/groups/actions'
 import {
   AUTH_LOG_MESSAGES,
   LOGIN_MESSAGES,
@@ -20,6 +21,16 @@ async function requestSignIn({ email, password }: LoginFields) {
     password,
   })
   if (error) throw error
+}
+
+// 로그인은 이미 성공했으므로 가입 처리가 실패해도 복귀 경로로 보낸다.
+async function resolveAfterLogin(nextPath: string): Promise<string> {
+  try {
+    return await joinAfterLoginAction(nextPath)
+  } catch (caught: unknown) {
+    console.error(AUTH_LOG_MESSAGES.AFTER_LOGIN_FAILED, caught)
+    return nextPath
+  }
 }
 
 const EMAIL_NOT_CONFIRMED_CODE = 'email_not_confirmed'
@@ -47,7 +58,7 @@ export function useLoginForm(nextPath: string) {
     setError(null)
     try {
       await requestSignIn(fields)
-      router.push(nextPath)
+      router.push(await resolveAfterLogin(nextPath))
       // 헤더의 로그인 상태는 서버 컴포넌트에서 읽으므로 이동 후 다시 가져온다.
       router.refresh()
     } catch (caught: unknown) {

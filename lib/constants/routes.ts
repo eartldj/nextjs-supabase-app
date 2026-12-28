@@ -1,4 +1,5 @@
 import type { EventTabKey } from '@/lib/constants/event-tabs'
+import { INVITE_CODE_PATTERN } from '@/lib/constants/group-rpc'
 
 // 로그인 후 기본 이동 경로. 경로 문자열을 여러 파일에 흩뜨리지 않도록 한 곳에서 관리한다.
 export const HOME_PATH = '/home'
@@ -23,6 +24,23 @@ const INVITE_PATH_PREFIX = '/invite/'
 // 초대 링크 경로. 코드는 URL에 들어가므로 인코딩한다.
 export function buildInvitePath(inviteCode: string): string {
   return `${INVITE_PATH_PREFIX}${encodeURIComponent(inviteCode)}`
+}
+
+// 초대 경로에서 모임 초대 코드를 꺼낸다. 초대 경로가 아니거나 코드 형식이 다르면 null.
+export function parseInviteCode(path: string): string | null {
+  if (!path.startsWith(INVITE_PATH_PREFIX)) return null
+  const code = path.slice(INVITE_PATH_PREFIX.length)
+  return INVITE_CODE_PATTERN.test(code) ? code : null
+}
+
+// 로그인 화면에 왜 보냈는지 알리는 값. 안내 문구만 바꾸며 권한에는 쓰지 않는다.
+export const LOGIN_REASON_PARAM = 'reason'
+export const LOGIN_REASON_OWNER = 'owner'
+
+// 모임 주최자가 자기 초대 링크에서 참여를 누르면 다른 계정으로 로그인하도록 보낸다.
+export function buildOwnerLoginHref(inviteCode: string): string {
+  const href = buildAuthHref(AUTH_LOGIN_PATH, buildInvitePath(inviteCode))
+  return `${href}&${LOGIN_REASON_PARAM}=${LOGIN_REASON_OWNER}`
 }
 
 // 이벤트 상세 경로. 이벤트 id는 URL에 들어가므로 인코딩한다.

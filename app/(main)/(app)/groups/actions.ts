@@ -13,7 +13,13 @@ import {
   UUID_PATTERN,
 } from '@/lib/constants/group-rpc'
 import { INVITE_MESSAGES } from '@/lib/constants/invite-messages'
-import { buildGroupPath, HOME_PATH } from '@/lib/constants/routes'
+import {
+  buildGroupPath,
+  buildOwnerLoginHref,
+  HOME_PATH,
+} from '@/lib/constants/routes'
+import { toSafeNextPath } from '@/lib/auth/next-path'
+import { resolveInviteDestination } from '@/lib/group/join-invite'
 import { createClient } from '@/lib/supabase/server'
 import {
   hasGroupFormErrors,
@@ -127,7 +133,22 @@ export async function deleteGroupAction(
   redirect(HOME_PATH)
 }
 
+async function isOwnGroup(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  groupId: string,
+): Promise<boolean> {
+  const { data: claims } = await supabase.auth.getClaims()
+  const { data, error } = await supabase
+    .from(GROUP_TABLE.GROUPS)
+    .select('owner_id')
+    .eq('id', groupId)
+    .maybeSingle()
+  if (error) console.error(GROUP_LOG_MESSAGES.FETCH_GROUP, error)
+  return data !== null && data.owner_id === claims?.claims.sub
+}
+
 // 초대 코드로 모임에 가입한다. 이미 멤버여도 같은 모임 상세로 이동한다.
+// 주최자 세션이면 참여할 계정으로 로그인하도록 로그인 화면으로 보낸다.
 // 코드가 없는지 틀렸는지 구분하지 않고 같은 문구를 돌려준다.
 export async function joinGroupAction(
   code: string,
@@ -145,7 +166,17 @@ export async function joinGroupAction(
     console.error(GROUP_LOG_MESSAGES.JOIN_FAILED, error)
     return { message: INVITE_MESSAGES.GROUP_JOIN_FAILED }
   }
+  if (await isOwnGroup(supabase, groupId)) redirect(buildOwnerLoginHref(code))
   redirect(buildGroupPath(groupId))
+}
+
+// 로그인 직후에 부른다. 주최자로 다시 로그인해도 상세로 보내 로그인 화면이 반복되지 않는다.
+export async function joinAfterLoginAction(nextPath: string): Promise<string> {
+  const safePath = toSafeNextPath(
+    typeof nextPath === 'string' ? nextPath : null,
+  )
+  const supabase = await createSignedInClient()
+  return supabase ? resolveInviteDestination(supabase, safePath) : safePath
 }
 
 // 주최자만 재발급할 수 있다. 권한은 DB 함수가 판단하고, 성공하면 상세를 다시 불러온다.

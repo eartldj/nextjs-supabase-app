@@ -24,6 +24,10 @@ export const LOGIN_MESSAGES = {
     '메일 확인이 필요해요. 가입 때 받은 메일의 링크를 눌러 주세요.',
   SIGN_UP_PROMPT: '아직 계정이 없으신가요?',
   SIGN_UP_LINK: '가입하기',
+  // 초대 링크에서 온 경우의 안내. 로그인하면 자동 가입되므로 미리 알린다.
+  INVITE_JOIN_NOTICE: '로그인하면 초대받은 모임에 바로 참여해요.',
+  INVITE_OWNER_NOTICE:
+    '지금은 이 모임의 주최자 계정이에요. 참여할 계정으로 로그인해 주세요.',
 } as const
 
 export const SIGN_UP_MESSAGES = {
@@ -74,6 +78,7 @@ export const EMAIL_PLACEHOLDER = 'name@example.com'
 // 실패 원인은 콘솔에만 남기고 화면에는 고정 문구만 보여 준다. 가입 여부가 드러나지 않도록 한다.
 export const AUTH_LOG_MESSAGES = {
   LOGIN_FAILED: '로그인 요청이 실패했습니다',
+  AFTER_LOGIN_FAILED: '로그인 후 모임 가입 처리에 실패했습니다',
   SIGN_UP_FAILED: '가입 요청이 실패했습니다',
   FORGOT_PASSWORD_FAILED: '비밀번호 재설정 메일 요청이 실패했습니다',
 } as const

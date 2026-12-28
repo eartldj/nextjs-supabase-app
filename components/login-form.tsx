@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils'
 
 type LoginFormProps = React.ComponentPropsWithoutRef<'div'> & {
   nextPath: string
+  notice?: string
 }
 
 type LoginState = ReturnType<typeof useLoginForm>
@@ -105,15 +106,31 @@ function LoginFields({
   )
 }
 
-export function LoginForm({ nextPath, className, ...props }: LoginFormProps) {
+function LoginHeader({ notice }: { notice?: string }) {
+  return (
+    <CardHeader>
+      <CardTitle className="text-2xl">{LOGIN_MESSAGES.TITLE}</CardTitle>
+      <CardDescription>{LOGIN_MESSAGES.DESCRIPTION}</CardDescription>
+      {notice && (
+        <p role="status" className="rounded-md bg-muted p-3 text-sm">
+          {notice}
+        </p>
+      )}
+    </CardHeader>
+  )
+}
+
+export function LoginForm({
+  nextPath,
+  notice,
+  className,
+  ...props
+}: LoginFormProps) {
   const login = useLoginForm(nextPath)
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">{LOGIN_MESSAGES.TITLE}</CardTitle>
-          <CardDescription>{LOGIN_MESSAGES.DESCRIPTION}</CardDescription>
-        </CardHeader>
+        <LoginHeader notice={notice} />
         <CardContent>
           <LoginFields login={login} nextPath={nextPath} />
         </CardContent>
