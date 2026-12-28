@@ -6,6 +6,8 @@ export const DUMMY_VIEWER = {
   ATTENDEE: 'attendee',
   GUEST: 'guest',
   ADMIN: 'admin',
+  // 더미 대신 실제 로그인 세션과 DB를 쓴다 (개발 중 실데이터 확인용)
+  REAL: 'real',
 } as const
 
 export type DummyViewerKey = (typeof DUMMY_VIEWER)[keyof typeof DUMMY_VIEWER]
@@ -15,6 +17,7 @@ export const DUMMY_VIEWER_LABELS: Record<DummyViewerKey, string> = {
   [DUMMY_VIEWER.ATTENDEE]: '참여자',
   [DUMMY_VIEWER.GUEST]: '미가입자',
   [DUMMY_VIEWER.ADMIN]: '관리자',
+  [DUMMY_VIEWER.REAL]: '실제 로그인',
 }
 
 // 미가입자는 로그인한 사용자가 없으므로 null
@@ -23,6 +26,7 @@ export const DUMMY_VIEWER_ID: Record<DummyViewerKey, string | null> = {
   [DUMMY_VIEWER.ATTENDEE]: DUMMY_ID.USER_ATTENDEE,
   [DUMMY_VIEWER.GUEST]: null,
   [DUMMY_VIEWER.ADMIN]: DUMMY_ID.USER_ADMIN,
+  [DUMMY_VIEWER.REAL]: null,
 }
 
 export const DUMMY_SCENARIO = {

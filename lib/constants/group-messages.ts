@@ -8,7 +8,9 @@ export const GROUP_MESSAGES = {
   NEW_NAME_TOO_LONG: '모임 이름은 50자 이하로 입력해 주세요.',
   NEW_DESCRIPTION_TOO_LONG: '소개는 500자 이하로 입력해 주세요.',
   NEW_SUBMIT: '모임 만들기',
-  NEW_SAVE_PENDING: '모임 저장은 실제 데이터 연결 단계(Task 015)에서 동작해요.',
+  NEW_SUBMITTING: '만드는 중...',
+  NEW_SAVE_FAILED: '모임을 만들지 못했어요. 잠시 후 다시 시도해 주세요.',
+  LOGIN_REQUIRED: '로그인이 필요해요. 다시 로그인해 주세요.',
   DESCRIPTION_EMPTY: '아직 소개가 없어요.',
   MEMBERS_TITLE: '멤버',
   OWNER_BADGE: '주최자',
@@ -24,6 +26,9 @@ export const GROUP_MESSAGES = {
   INVITE_REISSUE_DESCRIPTION:
     '재발급하면 지금 링크는 바로 사용할 수 없게 돼요. 기존 멤버는 그대로 유지돼요.',
   INVITE_REISSUE_CONFIRM: '재발급',
-  INVITE_REISSUE_PENDING:
-    '재발급은 실제 데이터 연결 단계(Task 015)에서 동작해요.',
+  INVITE_REISSUE_DONE:
+    '새 초대 링크를 만들었어요. 이전 링크는 더 이상 쓸 수 없어요.',
+  INVITE_REISSUE_FAILED:
+    '링크를 재발급하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  INVITE_REISSUING: '재발급 중...',
 } as const

@@ -65,12 +65,21 @@ export type GroupMemberView = {
   isOwner: boolean
 }
 
+// 모임 상세의 이벤트 목록에는 초대 코드를 싣지 않는다 (DB도 일반 조회에서 제외)
+export type GroupEventItem = Pick<
+  Event,
+  'id' | 'title' | 'starts_at' | 'status'
+>
+
 export type GroupDetail = {
-  group: Group
+  // 초대 코드는 group이 아니라 inviteCode로만 전달한다
+  group: Omit<Group, 'invite_code'>
   isOwner: boolean
+  // 주최자에게만 값이 있고, 나머지는 null
+  inviteCode: string | null
   members: GroupMemberView[]
-  upcomingEvents: Event[]
-  pastEvents: Event[]
+  upcomingEvents: GroupEventItem[]
+  pastEvents: GroupEventItem[]
 }
 
 export type EventDetail = {

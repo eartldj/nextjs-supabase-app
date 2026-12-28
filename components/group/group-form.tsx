@@ -94,7 +94,7 @@ function GroupFormFields({
   )
 }
 
-// 모임 만들기 폼. 저장 연결은 Task 015에서 하므로 지금은 검증까지만 동작한다.
+// 모임 만들기 폼. 검증을 통과하면 서버에서 저장하고 모임 상세로 이동한다.
 export function GroupForm() {
   const form = useGroupForm()
   return (
@@ -106,13 +106,11 @@ export function GroupForm() {
         onNameChange={form.changeName}
         onDescriptionChange={form.changeDescription}
       />
-      {form.isValid && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {GROUP_MESSAGES.NEW_SAVE_PENDING}
-        </p>
-      )}
-      <Button type="submit" size="xl">
-        {GROUP_MESSAGES.NEW_SUBMIT}
+      <FieldError message={form.message} />
+      <Button type="submit" size="xl" disabled={form.isPending}>
+        {form.isPending
+          ? GROUP_MESSAGES.NEW_SUBMITTING
+          : GROUP_MESSAGES.NEW_SUBMIT}
       </Button>
     </form>
   )

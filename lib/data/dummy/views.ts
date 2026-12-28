@@ -122,9 +122,12 @@ export function buildGroupDetail(
   now: Date,
 ): GroupDetail {
   const groupEvents = seed.events.filter((event) => event.group_id === group.id)
+  const { invite_code: inviteCode, ...publicGroup } = group
+  const isOwner = group.owner_id === viewerId
   return {
-    group,
-    isOwner: group.owner_id === viewerId,
+    group: publicGroup,
+    isOwner,
+    inviteCode: isOwner ? inviteCode : null,
     members: seed.groupMembers
       .filter((member) => member.group_id === group.id)
       .map((member) => ({

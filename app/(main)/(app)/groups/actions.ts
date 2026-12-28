@@ -1,0 +1,109 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+
+import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
+import {
+  GROUP_LOG_MESSAGES,
+  GROUP_RPC,
+  INVITE_CODE_PATTERN,
+  UUID_PATTERN,
+} from '@/lib/constants/group-rpc'
+import { INVITE_MESSAGES } from '@/lib/constants/invite-messages'
+import { buildGroupPath } from '@/lib/constants/routes'
+import { createClient } from '@/lib/supabase/server'
+import {
+  hasGroupFormErrors,
+  validateGroupForm,
+  type GroupFormErrors,
+} from '@/lib/validation/group'
+
+export type CreateGroupResult = {
+  errors: GroupFormErrors | null
+  message: string | null
+}
+
+export type GroupActionResult = {
+  message: string | null
+}
+
+function failure(message: string): CreateGroupResult {
+  return { errors: null, message }
+}
+
+// 로그인한 사용자만 쓰는 액션이라 세션이 없으면 거절한다 (DB 함수도 한 번 더 검사한다)
+async function createSignedInClient() {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  return data ? supabase : null
+}
+
+// 클라이언트 검증은 우회될 수 있으므로 서버에서 다시 검증한다.
+// 성공하면 모임 상세로 이동하고, 실패할 때만 결과를 돌려준다.
+export async function createGroupAction(
+  name: string,
+  description: string,
+): Promise<CreateGroupResult> {
+  if (typeof name !== 'string' || typeof description !== 'string') {
+    return failure(GROUP_MESSAGES.NEW_SAVE_FAILED)
+  }
+  const errors = validateGroupForm(name, description)
+  if (hasGroupFormErrors(errors)) return { errors, message: null }
+
+  const supabase = await createSignedInClient()
+  if (!supabase) return failure(GROUP_MESSAGES.LOGIN_REQUIRED)
+
+  const { data: groupId, error } = await supabase.rpc(GROUP_RPC.CREATE, {
+    p_name: name,
+    p_description: description,
+  })
+  if (error || !groupId) {
+    console.error(GROUP_LOG_MESSAGES.CREATE_FAILED, error)
+    return failure(GROUP_MESSAGES.NEW_SAVE_FAILED)
+  }
+  // redirect는 예외로 동작하므로 try 밖에서 호출한다
+  redirect(buildGroupPath(groupId))
+}
+
+// 초대 코드로 모임에 가입한다. 이미 멤버여도 같은 모임 상세로 이동한다.
+// 코드가 없는지 틀렸는지 구분하지 않고 같은 문구를 돌려준다.
+export async function joinGroupAction(
+  code: string,
+): Promise<GroupActionResult> {
+  if (typeof code !== 'string' || !INVITE_CODE_PATTERN.test(code)) {
+    return { message: INVITE_MESSAGES.GROUP_JOIN_FAILED }
+  }
+  const supabase = await createSignedInClient()
+  if (!supabase) return { message: GROUP_MESSAGES.LOGIN_REQUIRED }
+
+  const { data: groupId, error } = await supabase.rpc(GROUP_RPC.JOIN, {
+    p_code: code,
+  })
+  if (error || !groupId) {
+    console.error(GROUP_LOG_MESSAGES.JOIN_FAILED, error)
+    return { message: INVITE_MESSAGES.GROUP_JOIN_FAILED }
+  }
+  redirect(buildGroupPath(groupId))
+}
+
+// 주최자만 재발급할 수 있다. 권한은 DB 함수가 판단하고, 성공하면 상세를 다시 불러온다.
+export async function reissueGroupInviteAction(
+  groupId: string,
+): Promise<GroupActionResult> {
+  if (typeof groupId !== 'string' || !UUID_PATTERN.test(groupId)) {
+    return { message: GROUP_MESSAGES.INVITE_REISSUE_FAILED }
+  }
+  const supabase = await createSignedInClient()
+  if (!supabase) return { message: GROUP_MESSAGES.LOGIN_REQUIRED }
+
+  const { error } = await supabase.rpc(GROUP_RPC.REISSUE_INVITE_CODE, {
+    p_group_id: groupId,
+  })
+  if (error) {
+    console.error(GROUP_LOG_MESSAGES.REISSUE_FAILED, error)
+    return { message: GROUP_MESSAGES.INVITE_REISSUE_FAILED }
+  }
+  revalidatePath(buildGroupPath(groupId))
+  return { message: GROUP_MESSAGES.INVITE_REISSUE_DONE }
+}

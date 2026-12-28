@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 
+import { GroupJoinButton } from '@/components/group/group-join-button'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -109,7 +110,7 @@ type InviteActionsProps = {
   onJoin: () => void
 }
 
-// 모임 초대는 모임 가입 기능(Task 015) 전까지 안내만 보여 준다.
+// 모임 초대는 코드로 바로 가입하고, 이벤트 참여 저장은 Task 017에서 연결한다.
 function InviteActions({
   preview,
   code,
@@ -118,7 +119,7 @@ function InviteActions({
   onJoin,
 }: InviteActionsProps) {
   if (!isLoggedIn) return <LoggedOutActions code={code} />
-  if (preview.kind === 'group') return null
+  if (preview.kind === 'group') return <GroupJoinButton code={code} />
   if (isJoined) return <JoinedNote eventId={preview.eventId} />
   return (
     <Button type="button" className="w-full" onClick={onJoin}>
