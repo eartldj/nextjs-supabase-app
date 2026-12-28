@@ -34,6 +34,7 @@ import type {
 import {
   canManageEvent,
   displayNameOf,
+  findAccount,
   groupNameOf,
   isGroupMember,
   participantIds,
@@ -265,6 +266,21 @@ export function buildSettlementViews(
     })
 }
 
+function toGroupInvite(seed: DummySeed, group: Group): InvitePreview {
+  return {
+    kind: 'group',
+    detail: {
+      name: group.name,
+      description: group.description,
+      imageUrl: group.image_url,
+      memberCount: seed.groupMembers.filter((m) => m.group_id === group.id)
+        .length,
+      hostName: displayNameOf(seed, group.owner_id),
+      hostAvatarUrl: findAccount(seed, group.owner_id)?.avatar_url ?? null,
+    },
+  }
+}
+
 export function buildInvitePreview(
   seed: DummySeed,
   inviteCode: string,
@@ -280,8 +296,8 @@ export function buildInvitePreview(
       startsAt: event.starts_at,
     }
   }
-  const isGroupCode = seed.groups.some(
-    (group) => group.invite_code === inviteCode,
+  const group = seed.groups.find(
+    (candidate) => candidate.invite_code === inviteCode,
   )
-  return isGroupCode ? { kind: 'group' } : null
+  return group ? toGroupInvite(seed, group) : null
 }

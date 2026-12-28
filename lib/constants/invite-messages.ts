@@ -3,7 +3,9 @@
 export const INVITE_MESSAGES = {
   TITLE: { event: '이벤트 초대', group: '모임 초대' },
   INVITED: '초대받았어요',
-  GROUP_BODY: '모임 정보는 참여한 뒤에 확인할 수 있어요.',
+  invitedBy: (hostName: string) => `${hostName}님이 초대했습니다`,
+  memberCount: (count: number) => `멤버 ${count}명`,
+  HOST: '호스트',
   JOIN: '참여하기',
   GROUP_JOINING: '가입 중...',
   // 링크가 틀렸는지 바뀌었는지 구분해 알려 주지 않는다

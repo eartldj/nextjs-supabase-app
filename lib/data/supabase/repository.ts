@@ -13,6 +13,7 @@ import type {
   DataRepository,
   GroupDetail,
   GroupEventItem,
+  GroupInviteDetail,
   GroupMemberView,
 } from '@/lib/data/repository'
 import { createClient } from '@/lib/supabase/server'
@@ -119,6 +120,27 @@ async function isGroupInviteCode(inviteCode: string): Promise<boolean> {
   return error ? false : data
 }
 
+// 실패해도 참여는 할 수 있도록 null을 돌려준다.
+async function fetchGroupInviteDetail(
+  inviteCode: string,
+): Promise<GroupInviteDetail | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc(GROUP_RPC.GET_INVITE_DETAIL, {
+    p_code: inviteCode,
+  })
+  if (error) console.error(GROUP_LOG_MESSAGES.FETCH_INVITE_DETAIL, error)
+  const row = data?.[0]
+  if (!row) return null
+  return {
+    name: row.name,
+    description: row.description,
+    imageUrl: row.image_url,
+    memberCount: row.member_count,
+    hostName: row.owner_name,
+    hostAvatarUrl: row.owner_avatar_url,
+  }
+}
+
 // 아직 실데이터로 바꾸지 않은 메서드는 넘겨받은 저장소(더미)가 처리한다
 export function createSupabaseRepository(
   fallback: DataRepository,
@@ -127,8 +149,10 @@ export function createSupabaseRepository(
     ...fallback,
     getGroupDetail,
     async getInvitePreview(inviteCode) {
-      if (await isGroupInviteCode(inviteCode)) return { kind: 'group' }
-      return fallback.getInvitePreview(inviteCode)
+      if (!(await isGroupInviteCode(inviteCode))) {
+        return fallback.getInvitePreview(inviteCode)
+      }
+      return { kind: 'group', detail: await fetchGroupInviteDetail(inviteCode) }
     },
   }
 }

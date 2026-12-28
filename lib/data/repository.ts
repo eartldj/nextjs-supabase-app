@@ -130,9 +130,19 @@ export type SettlementView = {
 }
 
 // 비로그인에게는 이벤트 제목과 일시만 보인다. eventId는 참여 후 이벤트 상세로 이동할 때 쓴다.
+// 초대 링크를 가진 누구에게나 보여 주는 모임 정보. 이메일과 사용자 id는 싣지 않는다.
+export type GroupInviteDetail = {
+  name: string
+  description: string | null
+  imageUrl: string | null
+  memberCount: number
+  hostName: string
+  hostAvatarUrl: string | null
+}
+
 export type InvitePreview =
   | { kind: 'event'; eventId: string; title: string; startsAt: string }
-  | { kind: 'group' }
+  | { kind: 'group'; detail: GroupInviteDetail | null }
 
 // 관리자 화면 응답. 장소, 초대 코드, 계좌, 이메일 원문은 포함하지 않는다 (Task 004A·027A).
 export type AdminCardValue = {
