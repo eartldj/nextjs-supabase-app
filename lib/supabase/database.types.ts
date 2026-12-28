@@ -544,6 +544,25 @@ export type Database = {
         Args: { p_status: string; p_user_id: string }
         Returns: undefined
       }
+      create_group: {
+        Args: { p_description: string; p_name: string }
+        Returns: string
+      }
+      get_group_invite_code: { Args: { p_group_id: string }; Returns: string }
+      is_group_invite_code: { Args: { p_code: string }; Returns: boolean }
+      join_group_by_code: { Args: { p_code: string }; Returns: string }
+      list_group_members: {
+        Args: { p_group_id: string }
+        Returns: {
+          display_name: string
+          is_owner: boolean
+          user_id: string
+        }[]
+      }
+      regenerate_group_invite_code: {
+        Args: { p_group_id: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
