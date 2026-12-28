@@ -2,16 +2,8 @@
 
 export const INVITE_MESSAGES = {
   TITLE: { event: '이벤트 초대', group: '모임 초대' },
-  // 비로그인에게는 초대한 사람 이름을 알리지 않는다
   INVITED: '초대받았어요',
-  invitedBy: (hostName: string) => `${hostName}님이 초대했습니다`,
-  participants: (kind: 'event' | 'group', count: number) =>
-    kind === 'event' ? `참여자 ${count}명` : `멤버 ${count}명`,
-  HOST: '호스트',
-  GROUP_BODY: '모임 정보는 로그인한 뒤에 확인할 수 있어요.',
-  LOGGED_OUT_GUIDE: '가입하거나 로그인하면 이어서 진행할 수 있어요.',
-  LOGIN: '로그인',
-  SIGN_UP: '가입하기',
+  GROUP_BODY: '모임 정보는 참여한 뒤에 확인할 수 있어요.',
   JOIN: '참여하기',
   GROUP_JOINING: '가입 중...',
   // 링크가 틀렸는지 바뀌었는지 구분해 알려 주지 않는다

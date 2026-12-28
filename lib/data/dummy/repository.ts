@@ -121,8 +121,8 @@ function createAccountAndInviteMethods(
   'getOwnSettings' | 'getInvitePreview' | 'getViewerRole'
 > {
   return {
-    async getInvitePreview(viewerId, inviteCode) {
-      return buildInvitePreview(seed, viewerId, inviteCode)
+    async getInvitePreview(inviteCode) {
+      return buildInvitePreview(seed, inviteCode)
     },
 
     async getViewerRole(viewerId) {

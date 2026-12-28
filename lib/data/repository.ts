@@ -130,28 +130,9 @@ export type SettlementView = {
 }
 
 // 비로그인에게는 이벤트 제목과 일시만 보인다. eventId는 참여 후 이벤트 상세로 이동할 때 쓴다.
-// 초대 상세는 로그인 사용자에게만 채운다. 비로그인 응답에는 값 자체를 싣지 않는다.
-export type InviteDetail = {
-  description: string | null
-  imageUrl: string | null
-  participantCount: number
-  hostName: string
-  hostAvatarUrl: string | null
-}
-
-export type EventInviteDetail = InviteDetail & { location: string | null }
-
-export type GroupInviteDetail = InviteDetail & { name: string }
-
 export type InvitePreview =
-  | {
-      kind: 'event'
-      eventId: string
-      title: string
-      startsAt: string
-      detail: EventInviteDetail | null
-    }
-  | { kind: 'group'; detail: GroupInviteDetail | null }
+  | { kind: 'event'; eventId: string; title: string; startsAt: string }
+  | { kind: 'group' }
 
 // 관리자 화면 응답. 장소, 초대 코드, 계좌, 이메일 원문은 포함하지 않는다 (Task 004A·027A).
 export type AdminCardValue = {
@@ -231,10 +212,7 @@ export type DataRepository = {
     viewerId: string | null,
     groupId: string,
   ): Promise<GroupDetail | null>
-  getInvitePreview(
-    viewerId: string | null,
-    inviteCode: string,
-  ): Promise<InvitePreview | null>
+  getInvitePreview(inviteCode: string): Promise<InvitePreview | null>
   getEventDetail(
     viewerId: string | null,
     eventId: string,

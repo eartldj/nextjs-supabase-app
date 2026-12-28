@@ -12,7 +12,7 @@ type InvitePageProps = {
 async function InviteContent({ params }: InvitePageProps) {
   const { code } = await params
   const { viewerId, repository } = await getRequestContext()
-  const preview = await repository.getInvitePreview(viewerId, code)
+  const preview = await repository.getInvitePreview(code)
   return (
     <InvitePreviewCard
       preview={preview}

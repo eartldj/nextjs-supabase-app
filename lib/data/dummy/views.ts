@@ -34,7 +34,6 @@ import type {
 import {
   canManageEvent,
   displayNameOf,
-  findAccount,
   groupNameOf,
   isGroupMember,
   participantIds,
@@ -266,68 +265,23 @@ export function buildSettlementViews(
     })
 }
 
-function toHostFields(seed: DummySeed, userId: string) {
-  return {
-    hostName: displayNameOf(seed, userId),
-    hostAvatarUrl: findAccount(seed, userId)?.avatar_url ?? null,
-  }
-}
-
-function toEventInvite(
-  seed: DummySeed,
-  event: Event,
-  isLoggedIn: boolean,
-): InvitePreview {
-  return {
-    kind: 'event',
-    eventId: event.id,
-    title: event.title,
-    startsAt: event.starts_at,
-    detail: isLoggedIn
-      ? {
-          description: event.description,
-          location: event.location,
-          imageUrl: event.image_url,
-          participantCount: participantIds(seed, event).length,
-          ...toHostFields(seed, event.host_id),
-        }
-      : null,
-  }
-}
-
-function toGroupInvite(
-  seed: DummySeed,
-  group: Group,
-  isLoggedIn: boolean,
-): InvitePreview {
-  return {
-    kind: 'group',
-    detail: isLoggedIn
-      ? {
-          name: group.name,
-          description: group.description,
-          imageUrl: group.image_url,
-          participantCount: seed.groupMembers.filter(
-            (member) => member.group_id === group.id,
-          ).length,
-          ...toHostFields(seed, group.owner_id),
-        }
-      : null,
-  }
-}
-
 export function buildInvitePreview(
   seed: DummySeed,
-  viewerId: string | null,
   inviteCode: string,
 ): InvitePreview | null {
-  const isLoggedIn = viewerId !== null
   const event = seed.events.find(
     (candidate) => candidate.invite_code === inviteCode,
   )
-  if (event) return toEventInvite(seed, event, isLoggedIn)
-  const group = seed.groups.find(
-    (candidate) => candidate.invite_code === inviteCode,
+  if (event) {
+    return {
+      kind: 'event',
+      eventId: event.id,
+      title: event.title,
+      startsAt: event.starts_at,
+    }
+  }
+  const isGroupCode = seed.groups.some(
+    (group) => group.invite_code === inviteCode,
   )
-  return group ? toGroupInvite(seed, group, isLoggedIn) : null
+  return isGroupCode ? { kind: 'group' } : null
 }
