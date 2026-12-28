@@ -567,6 +567,7 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 - 적용 현황 (Task 015 후속 2): 로그인 사용자용 `get_group_invite_detail`을 추가했다가(`add_group_invite_detail`), 초대 화면은 누구에게나 모임 정보를 보여 주지 않기로 해 삭제했다(`drop_group_invite_detail`). 현재 초대 화면이 쓰는 함수는 `is_group_invite_code`와 `join_group_by_code`뿐이다.
 - 적용 현황 (Task 015 후속 3): 함수 변경 없음. `join_group_by_code`를 초대 화면의 버튼에 더해 초대에서 온 로그인 제출과 메일 확인 직후에도 호출한다. 주소를 여는 것만으로는 가입되지 않는다
 - 적용 현황 (Task 015 후속 4): `add_public_group_invite_detail`. 모임 정보를 로그인 전에도 보여 주기로 해(기존 가정 1 변경) `get_group_invite_detail`을 `anon`, `authenticated`에 열었다. 틀린 코드는 0행이다. 링크가 퍼지면 코드를 재발급해 차단한다
+- 적용 현황 (Task 016): `create_event_functions`. `create_event`, `update_event`, `cancel_event`를 추가했고 `authenticated`만 실행한다. `events`의 `title`, `starts_at`, `location`, `description` 직접 update 권한을 회수해 6절의 직접 수정 대신 함수를 쓴다(`image_url`만 유지). 오류 코드는 `forbidden`, `invalid_input`, `starts_in_past`, `capacity_below_attending`, `already_cancelled`, `not_cancellable`이다. 과거 일시 생성·변경, 취소된 이벤트 수정, 시작한 이벤트 취소를 거부한다
 
 ### 7.1 테이블과 제약
 
