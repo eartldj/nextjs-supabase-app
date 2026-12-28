@@ -509,7 +509,7 @@ ERD 해석
 | 모임 초대 코드 | 모임 주최자 | `get_group_invite_code(group_id)` |
 | 이벤트 초대 코드 | 이벤트 주최자 | `get_event_invite_code(event_id)` |
 | 초대 미리보기(이벤트) | 코드를 가진 누구나, 비로그인 포함 | `get_invite_preview(code)`: 제목과 일시만 반환 |
-| 초대 미리보기(모임) | 코드를 가진 누구나 | 유효 여부만 반환. 모임 정보 없음 (가정 1). 로그인 사용자도 같다 |
+| 초대 미리보기(모임) | 코드를 가진 누구나, 비로그인 포함 | `get_group_invite_detail(code)`: 이름, 소개, 이미지, 멤버 수, 주최자 표시 이름과 사진. 이메일·사용자 id·초대 코드는 제외 |
 | 재발급 | 해당 주최자 | `regenerate_group_invite_code`, `regenerate_event_invite_code`. 이전 코드는 즉시 무효, 기존 멤버·참여자는 유지 |
 | 계좌 | 해당 정산의 대상자와 주최자 | `settlement_accounts` select 정책 |
 
@@ -566,6 +566,7 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 - 적용 현황 (Task 015 후속): `short_invite_code_and_delete_group`. 모임 초대 코드의 기본값과 재발급은 `private.generate_invite_code()`(`23456789ABCDEFGHJKLMNPQRSTUVWXYZ` 중 8자리)를 쓴다. 3절의 `replace(gen_random_uuid()::text, '-', '')` 초안은 이벤트에만 남아 있다. `delete_group(p_group_id)`는 주최자만 호출하며 이벤트가 있으면 `group_has_events`로 거부하고, 멤버 행은 cascade로 지운다. 모임 이름·소개 수정은 함수 없이 `groups_update` 정책과 컬럼 grant를 쓴다.
 - 적용 현황 (Task 015 후속 2): 로그인 사용자용 `get_group_invite_detail`을 추가했다가(`add_group_invite_detail`), 초대 화면은 누구에게나 모임 정보를 보여 주지 않기로 해 삭제했다(`drop_group_invite_detail`). 현재 초대 화면이 쓰는 함수는 `is_group_invite_code`와 `join_group_by_code`뿐이다.
 - 적용 현황 (Task 015 후속 3): 함수 변경 없음. `join_group_by_code`를 초대 화면의 버튼에 더해 초대에서 온 로그인 제출과 메일 확인 직후에도 호출한다. 주소를 여는 것만으로는 가입되지 않는다
+- 적용 현황 (Task 015 후속 4): `add_public_group_invite_detail`. 모임 정보를 로그인 전에도 보여 주기로 해(기존 가정 1 변경) `get_group_invite_detail`을 `anon`, `authenticated`에 열었다. 틀린 코드는 0행이다. 링크가 퍼지면 코드를 재발급해 차단한다
 
 ### 7.1 테이블과 제약
 
