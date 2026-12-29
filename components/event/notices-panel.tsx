@@ -1,6 +1,7 @@
 import { AccessDenied } from '@/components/access-denied'
 import { NoticeComposer } from '@/components/event/notice-composer'
 import { NoticeCopyButton } from '@/components/event/notice-copy-button'
+import { NoticeOwnerControls } from '@/components/event/notice-owner-controls'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import type {
   DataRepository,
@@ -15,6 +16,43 @@ type NoticesPanelProps = {
   repository: DataRepository
 }
 
+function NoticeBody({ notice }: { notice: NoticeView }) {
+  return (
+    <>
+      <p className="whitespace-pre-line text-sm">{notice.content}</p>
+      <p className="text-xs text-muted-foreground">
+        {EVENT_MESSAGES.NOTICE_AUTHOR_PREFIX} {notice.authorName} ·{' '}
+        {formatKoreanDateTime(notice.created_at)}
+      </p>
+    </>
+  )
+}
+
+function OwnerNotice({
+  notice,
+  event,
+}: {
+  notice: NoticeView
+  event: EventDetail['event']
+}) {
+  return (
+    <NoticeOwnerControls
+      eventId={event.id}
+      noticeId={notice.id}
+      content={notice.content}
+    >
+      <NoticeBody notice={notice} />
+      <NoticeCopyButton
+        eventId={event.id}
+        eventTitle={event.title}
+        startsAtText={formatKoreanDateTime(event.starts_at)}
+        location={event.location}
+        content={notice.content}
+      />
+    </NoticeOwnerControls>
+  )
+}
+
 function NoticeItem({
   notice,
   detail,
@@ -25,19 +63,10 @@ function NoticeItem({
   const { event, canManage } = detail
   return (
     <li className="flex flex-col gap-2 border-b pb-3 last:border-b-0">
-      <p className="whitespace-pre-line text-sm">{notice.content}</p>
-      <p className="text-xs text-muted-foreground">
-        {EVENT_MESSAGES.NOTICE_AUTHOR_PREFIX} {notice.authorName} ·{' '}
-        {formatKoreanDateTime(notice.created_at)}
-      </p>
-      {canManage && (
-        <NoticeCopyButton
-          eventId={event.id}
-          eventTitle={event.title}
-          startsAtText={formatKoreanDateTime(event.starts_at)}
-          location={event.location}
-          content={notice.content}
-        />
+      {canManage ? (
+        <OwnerNotice notice={notice} event={event} />
+      ) : (
+        <NoticeBody notice={notice} />
       )}
     </li>
   )
@@ -66,7 +95,7 @@ function NoticeList({
   )
 }
 
-// 공지 목록은 최신순이다. 작성과 문구 복사는 주최자에게만 보인다.
+// 공지 목록은 최신순이다. 작성·수정·삭제와 문구 복사는 주최자에게만 보인다.
 export async function NoticesPanel({
   eventId,
   viewerId,

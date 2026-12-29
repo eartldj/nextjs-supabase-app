@@ -70,6 +70,13 @@ export const EVENT_MESSAGES = {
   NOTICE_CANCEL: '닫기',
   NOTICE_SAVING: '공지를 올리고 있어요.',
   NOTICE_SAVE_FAILED: '공지를 올리지 못했어요. 잠시 후 다시 시도해 주세요.',
+  NOTICE_EDIT: '수정',
+  NOTICE_EDIT_TITLE: '공지 수정',
+  NOTICE_EDIT_SUBMIT: '수정 저장',
+  NOTICE_DELETE: '삭제',
+  NOTICE_DELETE_TITLE: '공지를 삭제할까요?',
+  NOTICE_DELETE_DESCRIPTION: '삭제한 공지는 되돌릴 수 없어요.',
+  NOTICE_DELETE_FAILED: '공지를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',
   NOTICE_COPY: '공지 문구 복사',
   NOTICE_AUTHOR_PREFIX: '작성',
 

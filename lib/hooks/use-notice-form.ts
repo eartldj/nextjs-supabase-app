@@ -2,12 +2,17 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 
-import { createNoticeAction } from '@/app/(main)/(app)/events/notice-actions'
 import { validateNoticeContent } from '@/lib/validation/notice'
 
-// 공지 작성 폼의 입력값, 오류, 제출 상태를 묶는다. 저장에 성공하면 onSaved를 부른다.
-export function useNoticeForm(eventId: string, onSaved: () => void) {
-  const [content, setContent] = useState('')
+type SaveNotice = (content: string) => Promise<{ message: string | null }>
+
+// 공지 작성·수정 폼의 입력값, 오류, 제출 상태를 묶는다. 저장에 성공하면 onSaved를 부른다.
+export function useNoticeForm(
+  save: SaveNotice,
+  onSaved: () => void,
+  initialContent = '',
+) {
+  const [content, setContent] = useState(initialContent)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -18,7 +23,7 @@ export function useNoticeForm(eventId: string, onSaved: () => void) {
     setError(invalid)
     if (invalid) return
     startTransition(async () => {
-      const result = await createNoticeAction(eventId, content)
+      const result = await save(content)
       if (result.message) setError(result.message)
       else onSaved()
     })

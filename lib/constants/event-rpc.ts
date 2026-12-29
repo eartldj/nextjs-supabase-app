@@ -49,4 +49,6 @@ export const EVENT_LOG_MESSAGES = {
   FETCH_NOTICES: '[event] 공지 조회 실패',
   RESPOND_FAILED: '[event] 응답 저장 실패',
   CREATE_NOTICE_FAILED: '[event] 공지 저장 실패',
+  UPDATE_NOTICE_FAILED: '[event] 공지 수정 실패',
+  DELETE_NOTICE_FAILED: '[event] 공지 삭제 실패',
 } as const
