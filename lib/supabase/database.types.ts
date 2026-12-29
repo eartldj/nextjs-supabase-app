@@ -584,6 +584,25 @@ export type Database = {
       }
       join_event_by_code: { Args: { p_code: string }; Returns: string }
       join_group_by_code: { Args: { p_code: string }; Returns: string }
+      list_event_attendance: {
+        Args: { p_event_id: string }
+        Returns: {
+          display_name: string
+          status: string
+          user_id: string
+        }[]
+      }
+      list_event_notices: {
+        Args: { p_event_id: string }
+        Returns: {
+          author_id: string
+          author_name: string
+          content: string
+          created_at: string
+          event_id: string
+          id: string
+        }[]
+      }
       list_group_members: {
         Args: { p_group_id: string }
         Returns: {
@@ -599,6 +618,10 @@ export type Database = {
       regenerate_group_invite_code: {
         Args: { p_group_id: string }
         Returns: string
+      }
+      set_event_response: {
+        Args: { p_event_id: string; p_status: string }
+        Returns: undefined
       }
       update_event: {
         Args: {
