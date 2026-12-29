@@ -513,7 +513,7 @@ ERD 해석
 | 재발급 | 해당 주최자 | `regenerate_group_invite_code`, `regenerate_event_invite_code`. 이전 코드는 즉시 무효, 기존 멤버·참여자는 유지 |
 | 계좌 | 해당 정산의 대상자와 주최자 | `settlement_accounts` select 정책 |
 
-- 코드는 추측할 수 없는 난수(UUID v4 기반 약 122비트)로 만든다. 미리보기 함수는 일치하지 않는 코드에 "사용할 수 없는 링크"만 알려 준다 (존재 여부 구분 없음).
+- 모임과 이벤트 초대 코드는 같은 형식이다: `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` 중 8자리이며, 만든 8자리가 모임이나 이벤트에서 이미 쓰이면 10자리를 쓴다 (`private.generate_invite_code()`). 미리보기 함수는 일치하지 않는 코드에 "사용할 수 없는 링크"만 알려 준다 (존재 여부 구분 없음).
 - 일반 select grant에서 `invite_code` 컬럼을 제외했으므로, 직접 조회로는 어떤 역할도 코드를 읽을 수 없다. 관리자도 마찬가지다 (가정 8).
 - 계좌번호는 미송금 안내 문구에 넣지 않는다 (PRD). 앱 로그에도 남기지 않는다.
 
@@ -568,6 +568,8 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 - 적용 현황 (Task 015 후속 3): 함수 변경 없음. `join_group_by_code`를 초대 화면의 버튼에 더해 초대에서 온 로그인 제출과 메일 확인 직후에도 호출한다. 주소를 여는 것만으로는 가입되지 않는다
 - 적용 현황 (Task 015 후속 4): `add_public_group_invite_detail`. 모임 정보를 로그인 전에도 보여 주기로 해(기존 가정 1 변경) `get_group_invite_detail`을 `anon`, `authenticated`에 열었다. 틀린 코드는 0행이다. 링크가 퍼지면 코드를 재발급해 차단한다
 - 적용 현황 (Task 016): `create_event_functions`. `create_event`, `update_event`, `cancel_event`를 추가했고 `authenticated`만 실행한다. `events`의 `title`, `starts_at`, `location`, `description` 직접 update 권한을 회수해 6절의 직접 수정 대신 함수를 쓴다(`image_url`만 유지). 오류 코드는 `forbidden`, `invalid_input`, `starts_in_past`, `capacity_below_attending`, `already_cancelled`, `not_cancellable`이다. 과거 일시 생성·변경, 취소된 이벤트 수정, 시작한 이벤트 취소를 거부한다
+- 적용 현황 (Task 017): `add_event_invite_functions`로 `get_invite_preview`(`anon`, `authenticated`), `join_event_by_code`, `get_event_invite_code`, `regenerate_event_invite_code`(`authenticated`)를 추가했다. `join_event_by_code`는 주최자와 모임 멤버에게는 응답 행을 만들지 않고, 취소·지난 이벤트도 참여를 허용한다. 이어서 `drop_group_invite_check`로 `is_group_invite_code`를 삭제했다. 위의 Task 015 항목에 적힌 `is_group_invite_code`는 더 이상 없다.
+- 적용 현황 (Task 017 후속): `unify_invite_code_format`. 이벤트 초대 코드의 기본값과 재발급도 `private.generate_invite_code()`를 쓰고, 기존 이벤트 코드는 새 형식으로 바꿨다(이전 이벤트 링크 무효, 참여자 유지). 난수 생성은 `private.random_invite_code(p_length)`로 분리했다. 코드 모양으로는 종류를 알 수 없어 앱은 `get_invite_preview`의 `kind`로 판별한다. 3절과 7.1의 `replace(gen_random_uuid()::text, '-', '')` 초안은 더 이상 쓰지 않는다.
 
 ### 7.1 테이블과 제약
 
@@ -1064,13 +1066,13 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 - 위 SQL은 이 문서에서 실행하지 않았다. Task 012에서 적용 전 문법과 정책을 확인하고, 적용은 사용자 승인 후에 한다.
 - 적용 뒤 `get_advisors`로 보안 권고를 확인하고, `database.types.ts`를 도구로 다시 생성한다.
-- 미리보기 함수는 `anon`에 열리므로 대량 대입 시도를 막는 방법(호출 제한)을 Task 017 전에 정한다.
+- 미리보기 함수는 `anon`에 열리지만 호출 제한은 두지 않기로 했다 (Task 017). 초대 코드는 모임·이벤트 모두 8자리(약 40비트)라 모임과 이벤트가 많아지면 대입될 여지가 있다. 이벤트 코드를 맞힌 로그인 사용자는 그 이벤트에 참여해 장소·설명 등을 볼 수 있으므로, 운영 전에 제한 방식을 다시 검토한다.
 
 ## 8. PRD 가정 대응
 
 | 번호 | 가정 | DB에서 반영하는 방법 | 관련 Task |
 |------|------|----------------------|-----------|
-| 1 | 비로그인 모임 초대는 초대 안내만 표시 | `get_invite_preview`가 모임은 유효 여부만 반환 | 007, 017 |
+| 1 | 비로그인 모임 초대도 모임 정보를 표시 (2026-12-28 변경) | `get_invite_preview`는 종류만, `get_group_invite_detail`이 모임 정보를 반환 | 007, 017 |
 | 2 | 이벤트 링크 참여는 모임에 자동 가입하지 않음 | `join_event_by_code`가 `group_members`를 건드리지 않음. 모임 비멤버는 `groups` 조회 불가 | 017 |
 | 3 | 정원은 현재 참석 인원보다 줄일 수 없음 | `update_event`가 이벤트 행을 잠근 뒤 `attending` 수와 비교 | 016, 018 |
 | 4 | 취소된 이벤트는 응답·카풀 불가, 정산은 허용 | 응답·카풀 RPC가 `cancelled`에서 거부. 정산 함수는 상태를 검사하지 않음 | 018, 020, 023, 025 |
