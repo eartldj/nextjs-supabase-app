@@ -459,7 +459,7 @@ ERD 해석
 | group_members | — | I* (초대 코드로 가입) | S (같은 모임, 표시 이름은 함수) | — | S | — |
 | events | — | I* (이벤트 만들기, 초대 코드로 참여) | S (모임 이벤트, 초대 코드 제외) | S (초대 코드 제외) | S, U(제목·일시·장소·설명·정원*), 취소*, 초대 코드 재발급* | — |
 | event_responses | — | — | — | S (같은 이벤트 전체), 본인 행 I*·U* | S | — |
-| notices | — | — | S (모임 이벤트) | S | S, I (작성) | — |
+| notices | — | — | S (모임 이벤트) | S | S, I (작성), U, D | — |
 | carpools | — | — | S (모임 이벤트) | S, 운전자 본인 I*·D* | S | — |
 | carpool_riders | — | — | S (모임 이벤트) | S, 본인 I*·D* | S | — |
 | settlements | — | — | — | — | S, I*, U* | S (본인 대상 정산만) |
@@ -481,7 +481,7 @@ ERD 해석
 매트릭스 설명
 
 - 대상이 아닌 참여자에게는 정산 항목 자체를 보이지 않는다 (로드맵 제안, 확정).
-- 공지는 주최자만 작성한다. 수정·삭제는 PRD에 없으므로 허용하지 않는다.
+- 공지는 주최자만 작성·수정·삭제한다 (수정·삭제는 2026-12-29 추가).
 - 모임 이벤트의 모임 멤버는 응답 행이 없어도 이벤트와 공지·카풀 조회가 가능하다.
 - 이벤트 링크로 참여해도 모임에는 자동 가입되지 않는다 (가정 2). 따라서 모임 멤버가 아닌 참여자는 `groups`를 조회할 수 없다.
 - 이벤트 참여자는 타인의 응답 상태와 표시 이름만 본다. 이메일은 어떤 경로로도 볼 수 없다.
@@ -496,7 +496,7 @@ ERD 해석
 | group_members | 전체 | 없음 |
 | events | `invite_code` 제외 전체 | `title`, `starts_at`, `location`, `description`, `image_url`(예약). `capacity`, `status`는 RPC |
 | event_responses | 전체 | 없음 |
-| notices | 전체 | 추가만: `event_id`, `content` (`author_id`는 `auth.uid()` 고정) |
+| notices | 전체 | 추가: `event_id`, `content` (`author_id`는 `auth.uid()` 고정). 수정: `content`만. 삭제: 행. 모두 주최자만 |
 | carpools, carpool_riders | 전체 | 없음 |
 | settlements | 전체 | 없음 |
 | settlement_accounts | 전체 | 없음 |
@@ -570,6 +570,7 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 - 적용 현황 (Task 016): `create_event_functions`. `create_event`, `update_event`, `cancel_event`를 추가했고 `authenticated`만 실행한다. `events`의 `title`, `starts_at`, `location`, `description` 직접 update 권한을 회수해 6절의 직접 수정 대신 함수를 쓴다(`image_url`만 유지). 오류 코드는 `forbidden`, `invalid_input`, `starts_in_past`, `capacity_below_attending`, `already_cancelled`, `not_cancellable`이다. 과거 일시 생성·변경, 취소된 이벤트 수정, 시작한 이벤트 취소를 거부한다
 - 적용 현황 (Task 017): `add_event_invite_functions`로 `get_invite_preview`(`anon`, `authenticated`), `join_event_by_code`, `get_event_invite_code`, `regenerate_event_invite_code`(`authenticated`)를 추가했다. `join_event_by_code`는 주최자와 모임 멤버에게는 응답 행을 만들지 않고, 취소·지난 이벤트도 참여를 허용한다. 이어서 `drop_group_invite_check`로 `is_group_invite_code`를 삭제했다. 위의 Task 015 항목에 적힌 `is_group_invite_code`는 더 이상 없다.
 - 적용 현황 (Task 018·019): `add_event_response_functions`로 `set_event_response`, `list_event_attendance`를, `add_notice_functions`로 `notices_content_not_blank` 제약과 `list_event_notices`를 추가했다(모두 `authenticated`만 실행). 7.4절 골격과 달리 좌석·차량 해제는 넣지 않았고(Task 021), 볼 수 없는 이벤트는 `event_not_found`, 비로그인·정지 계정의 응답 저장은 `forbidden`이다.
+- 적용 현황 (Task 019 후속): `allow_notice_update_delete`로 `notices`의 `content` 수정과 행 삭제를 허용했다. `notices_update`, `notices_delete` 정책은 `private.is_event_host`로 주최자만 통과시킨다. 취소된 이벤트에서도 허용한다.
 - 적용 현황 (Task 017 후속): `unify_invite_code_format`. 이벤트 초대 코드의 기본값과 재발급도 `private.generate_invite_code()`를 쓰고, 기존 이벤트 코드는 새 형식으로 바꿨다(이전 이벤트 링크 무효, 참여자 유지). 난수 생성은 `private.random_invite_code(p_length)`로 분리했다. 코드 모양으로는 종류를 알 수 없어 앱은 `get_invite_preview`의 `kind`로 판별한다. 3절과 7.1의 `replace(gen_random_uuid()::text, '-', '')` 초안은 더 이상 쓰지 않는다.
 
 ### 7.1 테이블과 제약
@@ -1101,7 +1102,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 | 11 | 취소된 이벤트의 초대 링크 | 링크 유지, 참여 후 이벤트 상세에서 취소 표시 | 링크를 사용할 수 없게 함 | Task 017 전 |
 | 12 | `unanswered` 응답 행 저장 | 참여 기록으로 저장(3.5절) | 참여 기록 전용 테이블 추가 | Task 012 전 |
 | 13 | 차량 해제 시 카풀비 정산 | `carpool_id`를 null로 두고 정산 유지(5.4절) | 정산이 있는 차량은 취소 거부 | Task 020 전 |
-| 14 | 공지 수정·삭제 | 허용하지 않음(PRD에 없음) | 주최자 수정·삭제 허용 | Task 019 전 |
+| 14 | 공지 수정·삭제 | 주최자 수정·삭제 허용 (2026-12-29 변경, PRD에는 없음) | 허용하지 않음 | 확정 |
 | 15 | 정산 삭제 | 허용하지 않음(PRD에 없음). 잘못 만든 정산은 수정으로 처리 | 주최자 삭제 허용 | Task 022 전 |
 | 16 | 관리자 저장 방식 | 별도 `admins` 테이블 (사용자 선택, 추천안은 `profiles.role` 컬럼이었음) | `profiles.role` 컬럼 | Task 012A |
 | 17 | 정지 계정 차단 | `profiles.status` 기준으로 DB가 거부하고 서버 요청 때 검사 (Auth 차단 미사용) | Supabase Auth 사용자 차단, 비밀번호 로그인 훅 | Task 012A |
