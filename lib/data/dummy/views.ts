@@ -291,7 +291,6 @@ export function buildInvitePreview(
   if (event) {
     return {
       kind: 'event',
-      eventId: event.id,
       title: event.title,
       startsAt: event.starts_at,
     }

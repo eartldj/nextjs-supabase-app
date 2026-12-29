@@ -561,6 +561,7 @@ export type Database = {
         Returns: string
       }
       delete_group: { Args: { p_group_id: string }; Returns: undefined }
+      get_event_invite_code: { Args: { p_event_id: string }; Returns: string }
       get_group_invite_code: { Args: { p_group_id: string }; Returns: string }
       get_group_invite_detail: {
         Args: { p_code: string }
@@ -573,7 +574,15 @@ export type Database = {
           owner_name: string
         }[]
       }
-      is_group_invite_code: { Args: { p_code: string }; Returns: boolean }
+      get_invite_preview: {
+        Args: { p_code: string }
+        Returns: {
+          kind: string
+          starts_at: string
+          title: string
+        }[]
+      }
+      join_event_by_code: { Args: { p_code: string }; Returns: string }
       join_group_by_code: { Args: { p_code: string }; Returns: string }
       list_group_members: {
         Args: { p_group_id: string }
@@ -582,6 +591,10 @@ export type Database = {
           is_owner: boolean
           user_id: string
         }[]
+      }
+      regenerate_event_invite_code: {
+        Args: { p_event_id: string }
+        Returns: string
       }
       regenerate_group_invite_code: {
         Args: { p_group_id: string }

@@ -9,9 +9,9 @@ import {
   GROUP_RPC,
   GROUP_RPC_ERROR,
   GROUP_TABLE,
-  INVITE_CODE_PATTERN,
   UUID_PATTERN,
 } from '@/lib/constants/group-rpc'
+import { INVITE_CODE_PATTERN } from '@/lib/constants/invite'
 import { INVITE_MESSAGES } from '@/lib/constants/invite-messages'
 import {
   buildGroupPath,

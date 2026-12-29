@@ -10,6 +10,8 @@ import {
   EVENT_RPC_ERROR,
 } from '@/lib/constants/event-rpc'
 import { UUID_PATTERN } from '@/lib/constants/group-rpc'
+import { INVITE_CODE_PATTERN } from '@/lib/constants/invite'
+import { INVITE_MESSAGES } from '@/lib/constants/invite-messages'
 import { buildEventPath, buildGroupPath } from '@/lib/constants/routes'
 import { fromDateTimeLocalValue } from '@/lib/format-datetime'
 import type { Database } from '@/lib/supabase/database.types'
@@ -157,5 +159,26 @@ export async function cancelEventAction(
     )
   }
   revalidatePath(buildEventPath(eventId))
+  redirect(buildEventPath(eventId))
+}
+
+// 초대 코드로 참여한다. 이미 참여자·주최자·모임 멤버여도 같은 상세로 이동한다.
+// 코드가 없는지 틀렸는지 구분하지 않고 같은 문구를 돌려준다.
+export async function joinEventAction(
+  code: string,
+): Promise<{ message: string }> {
+  if (typeof code !== 'string' || !INVITE_CODE_PATTERN.test(code)) {
+    return { message: INVITE_MESSAGES.EVENT_JOIN_FAILED }
+  }
+  const supabase = await createSignedInClient()
+  if (!supabase) return { message: EVENT_MESSAGES.LOGIN_REQUIRED }
+
+  const { data: eventId, error } = await supabase.rpc(EVENT_RPC.JOIN, {
+    p_code: code,
+  })
+  if (error || !eventId) {
+    console.error(EVENT_LOG_MESSAGES.JOIN_FAILED, error)
+    return { message: INVITE_MESSAGES.EVENT_JOIN_FAILED }
+  }
   redirect(buildEventPath(eventId))
 }

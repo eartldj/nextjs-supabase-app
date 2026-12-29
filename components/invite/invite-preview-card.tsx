@@ -1,7 +1,4 @@
-'use client'
-
 import Link from 'next/link'
-import { useState } from 'react'
 
 import { InviteActions } from '@/components/invite/invite-actions'
 import { InviteCover } from '@/components/invite/invite-cover'
@@ -66,7 +63,6 @@ type InviteCardProps = InvitePreviewCardProps & { preview: InvitePreview }
 
 // 로그인 여부와 상관없이 같은 내용을 보여 준다. 다른 것은 참여하기 버튼의 동작뿐이다.
 function InviteCard({ preview, code, isLoggedIn }: InviteCardProps) {
-  const [isJoined, setIsJoined] = useState(false)
   const detail = preview.kind === 'group' ? preview.detail : null
   return (
     <Card className="overflow-hidden shadow-md">
@@ -76,13 +72,7 @@ function InviteCard({ preview, code, isLoggedIn }: InviteCardProps) {
         {detail && (
           <InviteHost name={detail.hostName} avatarUrl={detail.hostAvatarUrl} />
         )}
-        <InviteActions
-          preview={preview}
-          code={code}
-          isLoggedIn={isLoggedIn}
-          isJoined={isJoined}
-          onJoin={() => setIsJoined(true)}
-        />
+        <InviteActions preview={preview} code={code} isLoggedIn={isLoggedIn} />
       </CardContent>
     </Card>
   )

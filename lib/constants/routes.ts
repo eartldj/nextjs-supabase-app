@@ -1,5 +1,5 @@
 import type { EventTabKey } from '@/lib/constants/event-tabs'
-import { INVITE_CODE_PATTERN } from '@/lib/constants/group-rpc'
+import { INVITE_CODE_PATTERN } from '@/lib/constants/invite'
 
 // 로그인 후 기본 이동 경로. 경로 문자열을 여러 파일에 흩뜨리지 않도록 한 곳에서 관리한다.
 export const HOME_PATH = '/home'
@@ -26,7 +26,7 @@ export function buildInvitePath(inviteCode: string): string {
   return `${INVITE_PATH_PREFIX}${encodeURIComponent(inviteCode)}`
 }
 
-// 초대 경로에서 모임 초대 코드를 꺼낸다. 초대 경로가 아니거나 코드 형식이 다르면 null.
+// 초대 경로에서 코드를 꺼낸다. 초대 경로가 아니거나 코드 형식이 다르면 null.
 export function parseInviteCode(path: string): string | null {
   if (!path.startsWith(INVITE_PATH_PREFIX)) return null
   const code = path.slice(INVITE_PATH_PREFIX.length)
