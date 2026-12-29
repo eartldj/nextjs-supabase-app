@@ -11,7 +11,10 @@ import {
 } from '@/lib/constants/event-rpc'
 import { UUID_PATTERN } from '@/lib/constants/group-rpc'
 import { INVITE_CODE_PATTERN } from '@/lib/constants/invite'
-import { INVITE_MESSAGES } from '@/lib/constants/invite-messages'
+import {
+  INVITE_MESSAGES,
+  INVITE_SHARE_MESSAGES,
+} from '@/lib/constants/invite-messages'
 import { buildEventPath, buildGroupPath } from '@/lib/constants/routes'
 import { fromDateTimeLocalValue } from '@/lib/format-datetime'
 import type { Database } from '@/lib/supabase/database.types'
@@ -181,4 +184,25 @@ export async function joinEventAction(
     return { message: INVITE_MESSAGES.EVENT_JOIN_FAILED }
   }
   redirect(buildEventPath(eventId))
+}
+
+// 주최자만 재발급할 수 있다. 권한은 DB 함수가 판단하고, 성공하면 상세를 다시 불러온다.
+export async function reissueEventInviteAction(
+  eventId: string,
+): Promise<{ message: string }> {
+  if (typeof eventId !== 'string' || !UUID_PATTERN.test(eventId)) {
+    return { message: INVITE_SHARE_MESSAGES.REISSUE_FAILED }
+  }
+  const supabase = await createSignedInClient()
+  if (!supabase) return { message: EVENT_MESSAGES.LOGIN_REQUIRED }
+
+  const { error } = await supabase.rpc(EVENT_RPC.REISSUE_INVITE_CODE, {
+    p_event_id: eventId,
+  })
+  if (error) {
+    console.error(EVENT_LOG_MESSAGES.REISSUE_FAILED, error)
+    return { message: INVITE_SHARE_MESSAGES.REISSUE_FAILED }
+  }
+  revalidatePath(buildEventPath(eventId))
+  return { message: INVITE_SHARE_MESSAGES.REISSUE_DONE }
 }

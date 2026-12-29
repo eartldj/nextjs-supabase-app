@@ -12,7 +12,10 @@ import {
   UUID_PATTERN,
 } from '@/lib/constants/group-rpc'
 import { INVITE_CODE_PATTERN } from '@/lib/constants/invite'
-import { INVITE_MESSAGES } from '@/lib/constants/invite-messages'
+import {
+  INVITE_MESSAGES,
+  INVITE_SHARE_MESSAGES,
+} from '@/lib/constants/invite-messages'
 import {
   buildGroupPath,
   buildOwnerLoginHref,
@@ -178,7 +181,7 @@ export async function reissueGroupInviteAction(
   groupId: string,
 ): Promise<GroupActionResult> {
   if (typeof groupId !== 'string' || !UUID_PATTERN.test(groupId)) {
-    return { message: GROUP_MESSAGES.INVITE_REISSUE_FAILED }
+    return { message: INVITE_SHARE_MESSAGES.REISSUE_FAILED }
   }
   const supabase = await createSignedInClient()
   if (!supabase) return { message: GROUP_MESSAGES.LOGIN_REQUIRED }
@@ -188,8 +191,8 @@ export async function reissueGroupInviteAction(
   })
   if (error) {
     console.error(GROUP_LOG_MESSAGES.REISSUE_FAILED, error)
-    return { message: GROUP_MESSAGES.INVITE_REISSUE_FAILED }
+    return { message: INVITE_SHARE_MESSAGES.REISSUE_FAILED }
   }
   revalidatePath(buildGroupPath(groupId))
-  return { message: GROUP_MESSAGES.INVITE_REISSUE_DONE }
+  return { message: INVITE_SHARE_MESSAGES.REISSUE_DONE }
 }

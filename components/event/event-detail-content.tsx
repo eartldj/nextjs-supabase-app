@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 
+import { reissueEventInviteAction } from '@/app/(main)/(app)/events/actions'
 import { AccessDenied } from '@/components/access-denied'
 import { AttendancePanel } from '@/components/event/attendance-panel'
 import { CarpoolPanel } from '@/components/event/carpool-panel'
@@ -10,12 +11,14 @@ import { EventTabNav } from '@/components/event/event-tab-nav'
 import { NoticesPanel } from '@/components/event/notices-panel'
 import { ResponseControl } from '@/components/event/response-control'
 import { SettlementPanel } from '@/components/event/settlement-panel'
+import { InviteCodeCard } from '@/components/invite/invite-code-card'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   EVENT_TAB_KEYS,
   resolveEventTab,
   type EventTabKey,
 } from '@/lib/constants/event-tabs'
+import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import { EVENT_STATUS } from '@/lib/constants/status'
 import { getRequestContext } from '@/lib/data'
 import { isUpcoming } from '@/lib/data/derive'
@@ -61,6 +64,16 @@ function ResponseCard({
   )
 }
 
+function EventInviteCard({ eventId, code }: { eventId: string; code: string }) {
+  return (
+    <InviteCodeCard
+      inviteCode={code}
+      reissueDescription={EVENT_MESSAGES.INVITE_REISSUE_DESCRIPTION}
+      reissueAction={reissueEventInviteAction.bind(null, eventId)}
+    />
+  )
+}
+
 // 모임 상세와 같은 순서: 머리글, 주최자 버튼 줄, 정보 카드, 내용 카드
 function EventOverview({
   detail,
@@ -69,7 +82,7 @@ function EventOverview({
   detail: EventDetail
   isLoggedIn: boolean
 }) {
-  const { event, canManage } = detail
+  const { event, canManage, inviteCode } = detail
   const isCancelled = event.status === EVENT_STATUS.CANCELLED
   return (
     <>
@@ -77,10 +90,13 @@ function EventOverview({
       {canManage && !isCancelled && (
         <EventActionBar
           eventId={event.id}
+          title={event.title}
+          inviteCode={inviteCode}
           canCancel={isUpcoming(event.starts_at, new Date())}
         />
       )}
       <EventInfoCard detail={detail} />
+      {inviteCode && <EventInviteCard eventId={event.id} code={inviteCode} />}
       <ResponseCard detail={detail} isLoggedIn={isLoggedIn} />
     </>
   )

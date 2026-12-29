@@ -152,10 +152,13 @@ export function buildEventDetail(
 ): EventDetail {
   const responses = responsesOf(seed, event.id)
   const attendingCount = countAttending(responses)
+  const { invite_code: inviteCode, ...publicEvent } = event
+  const canManage = canManageEvent(event, viewerId)
   return {
-    event,
+    event: publicEvent,
     groupName: groupNameOf(seed, event.group_id),
-    canManage: canManageEvent(event, viewerId),
+    canManage,
+    inviteCode: canManage ? inviteCode : null,
     myStatus:
       viewerId === null
         ? RESPONSE_STATUS.UNANSWERED

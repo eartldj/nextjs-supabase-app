@@ -142,5 +142,8 @@ export const EVENT_MESSAGES = {
   RECEIPT_TOO_MANY: '영수증은 최대 5장까지 올릴 수 있어요.',
   RECEIPT_TOO_LARGE: '10MB 이하의 사진만 올릴 수 있어요.',
   RECEIPT_BAD_TYPE: 'JPG, PNG, WEBP 사진만 올릴 수 있어요.',
+  SHARE_TITLE: '이벤트 공유',
+  INVITE_REISSUE_DESCRIPTION:
+    '재발급하면 지금 코드와 링크는 바로 사용할 수 없게 돼요. 기존 참여자는 그대로 유지돼요.',
   SETTLEMENT_UNPAID_EMPTY: '미송금 대상이 없어요.',
 } as const

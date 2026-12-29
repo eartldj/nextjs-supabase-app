@@ -4,6 +4,7 @@ import { cache } from 'react'
 import {
   EVENT_COLUMNS,
   EVENT_LOG_MESSAGES,
+  EVENT_RPC,
   EVENT_TABLE,
 } from '@/lib/constants/event-rpc'
 import { UUID_PATTERN } from '@/lib/constants/group-rpc'
@@ -77,6 +78,17 @@ async function fetchAttendingCount(
   return count ?? 0
 }
 
+async function fetchInviteCode(
+  supabase: ServerClient,
+  eventId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase.rpc(EVENT_RPC.GET_INVITE_CODE, {
+    p_event_id: eventId,
+  })
+  if (error) console.error(EVENT_LOG_MESSAGES.FETCH_INVITE_CODE, error)
+  return error ? null : data
+}
+
 // 상세 화면의 여러 영역이 같은 이벤트를 읽으므로 요청 안에서 한 번만 조회한다
 const getEventDetail = cache(
   async (
@@ -88,15 +100,20 @@ const getEventDetail = cache(
     const event = await fetchEvent(supabase, eventId)
     if (!event) return null
 
-    const [groupName, myStatus, attendingCount] = await Promise.all([
-      fetchGroupName(supabase, event.group_id),
-      fetchMyStatus(supabase, eventId, viewerId),
-      fetchAttendingCount(supabase, eventId),
-    ])
+    const canManage = event.host_id === viewerId
+    const [groupName, myStatus, attendingCount, inviteCode] = await Promise.all(
+      [
+        fetchGroupName(supabase, event.group_id),
+        fetchMyStatus(supabase, eventId, viewerId),
+        fetchAttendingCount(supabase, eventId),
+        canManage ? fetchInviteCode(supabase, eventId) : null,
+      ],
+    )
     return {
       event,
       groupName,
-      canManage: event.host_id === viewerId,
+      canManage,
+      inviteCode,
       myStatus,
       attendingCount,
       remainingSeats: getRemainingSeats(event.capacity, attendingCount),

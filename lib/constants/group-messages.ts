@@ -23,7 +23,6 @@ export const GROUP_MESSAGES = {
   MEMBER_COUNT_LABEL: '멤버',
   MEMBER_COUNT_UNIT: '명',
   EDIT: '수정',
-  SHARE: '공유',
   DELETE: '삭제',
   EDIT_TITLE: '모임 수정',
   EDIT_SUBMIT: '저장',
@@ -36,20 +35,6 @@ export const GROUP_MESSAGES = {
   DELETE_FAILED: '모임을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',
   DELETE_HAS_EVENTS: '이벤트가 있는 모임은 삭제할 수 없어요.',
   SHARE_TITLE: '모임 공유',
-  SHARE_DESCRIPTION_SUFFIX: '에 친구를 초대하세요!',
-  SHARE_CLOSE: '닫기',
-  INVITE_CODE_TITLE: '초대 코드',
-  INVITE_CODE_DESCRIPTION: '이 코드로 다른 사람을 초대할 수 있어요',
-  INVITE_LINK_TITLE: '초대 링크',
-  INVITE_COPY: '링크 복사',
-  INVITE_REISSUE: '코드 재발급',
-  INVITE_REISSUE_TITLE: '초대 코드를 재발급할까요?',
   INVITE_REISSUE_DESCRIPTION:
     '재발급하면 지금 코드와 링크는 바로 사용할 수 없게 돼요. 기존 멤버는 그대로 유지돼요.',
-  INVITE_REISSUE_CONFIRM: '재발급',
-  INVITE_REISSUE_DONE:
-    '새 초대 코드를 만들었어요. 이전 코드는 더 이상 쓸 수 없어요.',
-  INVITE_REISSUE_FAILED:
-    '코드를 재발급하지 못했어요. 잠시 후 다시 시도해 주세요.',
-  INVITE_REISSUING: '재발급 중...',
 } as const

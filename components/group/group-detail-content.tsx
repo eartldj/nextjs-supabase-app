@@ -1,8 +1,9 @@
+import { reissueGroupInviteAction } from '@/app/(main)/(app)/groups/actions'
 import { AccessDenied } from '@/components/access-denied'
 import { GroupActionBar } from '@/components/group/group-action-bar'
 import { GroupEventsSection } from '@/components/group/group-events-section'
 import { GroupInfoCard } from '@/components/group/group-info-card'
-import { InviteCodeCard } from '@/components/group/invite-code-card'
+import { InviteCodeCard } from '@/components/invite/invite-code-card'
 import { MembersSection } from '@/components/group/members-section'
 import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
 import { getRequestContext } from '@/lib/data'
@@ -23,6 +24,16 @@ function GroupHeader({ group }: { group: GroupDetail['group'] }) {
   )
 }
 
+function GroupInviteCard({ groupId, code }: { groupId: string; code: string }) {
+  return (
+    <InviteCodeCard
+      inviteCode={code}
+      reissueDescription={GROUP_MESSAGES.INVITE_REISSUE_DESCRIPTION}
+      reissueAction={reissueGroupInviteAction.bind(null, groupId)}
+    />
+  )
+}
+
 function GroupDetailView({ detail }: { detail: GroupDetail }) {
   const { group, isOwner, inviteCode, members } = detail
   return (
@@ -39,9 +50,7 @@ function GroupDetailView({ detail }: { detail: GroupDetail }) {
         createdAt={group.created_at}
         memberCount={members.length}
       />
-      {inviteCode && (
-        <InviteCodeCard groupId={group.id} inviteCode={inviteCode} />
-      )}
+      {inviteCode && <GroupInviteCard groupId={group.id} code={inviteCode} />}
       <MembersSection members={members} />
       <GroupEventsSection
         groupId={group.id}
