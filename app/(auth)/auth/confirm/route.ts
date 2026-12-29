@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { toSafeNextPath } from '@/lib/auth/next-path'
-import { resolveInviteDestination } from '@/lib/group/join-invite'
+import { resolveInviteDestination } from '@/lib/invite/join-invite'
 import { type EmailOtpType } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import { type NextRequest } from 'next/server'
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient()
   const result = await confirmFromParams(supabase, searchParams)
-  // 모임 초대에서 가입한 사람은 확인 직후 바로 모임 상세로 보낸다
+  // 초대에서 가입한 사람은 확인 직후 참여하고 상세로 보낸다
   if (result && !result.error) {
     redirect(await resolveInviteDestination(supabase, next))
   }

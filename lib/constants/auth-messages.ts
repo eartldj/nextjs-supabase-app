@@ -26,6 +26,7 @@ export const LOGIN_MESSAGES = {
   SIGN_UP_LINK: '가입하기',
   // 초대 링크에서 온 경우의 안내. 로그인하면 자동 가입되므로 미리 알린다.
   INVITE_JOIN_NOTICE: '로그인하면 초대받은 모임에 바로 참여해요.',
+  INVITE_EVENT_NOTICE: '로그인하면 초대받은 이벤트에 바로 참여해요.',
   INVITE_OWNER_NOTICE:
     '지금은 이 모임의 주최자 계정이에요. 참여할 계정으로 로그인해 주세요.',
 } as const

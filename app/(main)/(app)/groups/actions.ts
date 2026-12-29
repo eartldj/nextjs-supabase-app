@@ -19,7 +19,7 @@ import {
   HOME_PATH,
 } from '@/lib/constants/routes'
 import { toSafeNextPath } from '@/lib/auth/next-path'
-import { resolveInviteDestination } from '@/lib/group/join-invite'
+import { resolveInviteDestination } from '@/lib/invite/join-invite'
 import { createClient } from '@/lib/supabase/server'
 import { createSignedInClient } from '@/lib/supabase/signed-in-client'
 import {
