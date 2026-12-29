@@ -619,6 +619,19 @@ export type Database = {
         Args: { p_group_id: string }
         Returns: string
       }
+      save_settlement: {
+        Args: {
+          p_account_number: string
+          p_bank: string
+          p_event_id: string
+          p_holder: string
+          p_settlement_id: string
+          p_targets: Json
+          p_title: string
+          p_total: number
+        }
+        Returns: string
+      }
       set_event_response: {
         Args: { p_event_id: string; p_status: string }
         Returns: undefined
