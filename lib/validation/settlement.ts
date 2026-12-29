@@ -1,4 +1,7 @@
 import {
+  SETTLEMENT_ACCOUNT_NUMBER_PATTERN,
+  SETTLEMENT_BANK_MAX_LENGTH,
+  SETTLEMENT_HOLDER_MAX_LENGTH,
   SETTLEMENT_TITLE_MAX_LENGTH,
   SETTLEMENT_TOTAL_MAX_AMOUNT,
 } from '@/lib/constants/limits'
@@ -13,19 +16,44 @@ export type SettlementDraft = {
   targets: SettlementTarget[]
 }
 
+export type SettlementAccountInput = {
+  bank: string
+  accountNumber: string
+  holder: string
+}
+
+export type SettlementInput = SettlementDraft & SettlementAccountInput
+
 export type SettlementDraftErrors = Partial<
   Record<'title' | 'total' | 'targets', string>
 >
 
-// 정산 만들기 검증. 항목 이름, 총액 범위, 대상 1명 이상, 대상 합계가 총액 이하인지 확인한다.
+function titleError(value: string): string | null {
+  const title = value.trim()
+  if (title.length === 0) return EVENT_MESSAGES.SETTLEMENT_ITEM_EMPTY
+  return [...title].length > SETTLEMENT_TITLE_MAX_LENGTH
+    ? EVENT_MESSAGES.SETTLEMENT_TITLE_TOO_LONG
+    : null
+}
+
+function targetsError({ total, targets }: SettlementDraft): string | null {
+  if (targets.length === 0) return EVENT_MESSAGES.SETTLEMENT_NO_TARGET
+  if (targets.some((t) => !Number.isInteger(t.amount) || t.amount < 1)) {
+    return EVENT_MESSAGES.SETTLEMENT_AMOUNT_INVALID
+  }
+  const amounts = targets.map((t) => t.amount)
+  return isWithinTotal(total, amounts)
+    ? null
+    : EVENT_MESSAGES.SETTLEMENT_OVER_TOTAL
+}
+
+// 정산 검증. 항목 이름, 총액 범위, 대상 1명 이상, 대상 금액과 합계를 확인한다.
 export function validateSettlementDraft(
   draft: SettlementDraft,
 ): SettlementDraftErrors {
   const errors: SettlementDraftErrors = {}
-  const title = draft.title.trim()
-  if (title.length === 0) errors.title = EVENT_MESSAGES.SETTLEMENT_ITEM_EMPTY
-  else if ([...title].length > SETTLEMENT_TITLE_MAX_LENGTH)
-    errors.title = EVENT_MESSAGES.SETTLEMENT_TITLE_TOO_LONG
+  const title = titleError(draft.title)
+  if (title) errors.title = title
   if (
     !Number.isInteger(draft.total) ||
     draft.total <= 0 ||
@@ -33,17 +61,25 @@ export function validateSettlementDraft(
   ) {
     errors.total = EVENT_MESSAGES.SETTLEMENT_TOTAL_INVALID
   }
-  if (draft.targets.length === 0)
-    errors.targets = EVENT_MESSAGES.SETTLEMENT_NO_TARGET
-  else if (
-    !isWithinTotal(
-      draft.total,
-      draft.targets.map((t) => t.amount),
-    )
-  ) {
-    errors.targets = EVENT_MESSAGES.SETTLEMENT_OVER_TOTAL
-  }
+  const targets = targetsError(draft)
+  if (targets) errors.targets = targets
   return errors
+}
+
+export function validateSettlementAccount(
+  account: SettlementAccountInput,
+): string | null {
+  const bank = account.bank.trim()
+  const number = account.accountNumber.trim()
+  const holder = account.holder.trim()
+  if (!bank || !number || !holder) {
+    return EVENT_MESSAGES.SETTLEMENT_ACCOUNT_REQUIRED
+  }
+  const valid =
+    [...bank].length <= SETTLEMENT_BANK_MAX_LENGTH &&
+    [...holder].length <= SETTLEMENT_HOLDER_MAX_LENGTH &&
+    SETTLEMENT_ACCOUNT_NUMBER_PATTERN.test(number)
+  return valid ? null : EVENT_MESSAGES.SETTLEMENT_ACCOUNT_INVALID
 }
 
 export type SettlementFormCheck = {
@@ -52,22 +88,16 @@ export type SettlementFormCheck = {
   isValid: boolean
 }
 
-// 화면 폼 전체 검사. 계좌 세 칸이 비었는지도 함께 본다.
+// 화면과 서버가 함께 쓰는 전체 검사
 export function checkSettlementForm(
   draft: SettlementDraft,
-  account: { bank: string; accountNumber: string; holder: string },
+  account: SettlementAccountInput,
 ): SettlementFormCheck {
   const errors = validateSettlementDraft(draft)
-  const accountMissing = [
-    account.bank,
-    account.accountNumber,
-    account.holder,
-  ].some((v) => v.trim() === '')
+  const accountError = validateSettlementAccount(account)
   return {
     errors,
-    accountError: accountMissing
-      ? EVENT_MESSAGES.SETTLEMENT_ACCOUNT_REQUIRED
-      : null,
-    isValid: Object.keys(errors).length === 0 && !accountMissing,
+    accountError,
+    isValid: Object.keys(errors).length === 0 && !accountError,
   }
 }

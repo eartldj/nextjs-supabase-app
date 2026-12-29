@@ -18,6 +18,7 @@ import type { DataRepository, EventDetail } from '@/lib/data/repository'
 import { createClient } from '@/lib/supabase/server'
 import { fetchAttendance } from './attendance'
 import { fetchNotices } from './notices'
+import { fetchSettlements } from './settlements'
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -124,7 +125,7 @@ const getEventDetail = cache(
   },
 )
 
-// 카풀(보류)과 정산(Task 022~023) 탭은 아직 연결하지 않았다. 그전까지 볼 수 있는 이벤트에는 빈 결과를 준다
+// 카풀(보류) 탭은 아직 연결하지 않았다. 그전까지 볼 수 있는 이벤트에는 빈 결과를 준다
 async function emptyWhenVisible<T>(
   viewerId: string | null,
   eventId: string,
@@ -146,6 +147,11 @@ async function listNotices(viewerId: string | null, eventId: string) {
   return fetchNotices(eventId)
 }
 
+async function listSettlements(viewerId: string | null, eventId: string) {
+  if (!(await getEventDetail(viewerId, eventId))) return null
+  return fetchSettlements(eventId)
+}
+
 export const eventRepository: Pick<
   DataRepository,
   | 'getEventDetail'
@@ -158,6 +164,5 @@ export const eventRepository: Pick<
   getAttendance,
   listNotices,
   listCarpools: (viewerId, eventId) => emptyWhenVisible(viewerId, eventId, []),
-  listSettlements: (viewerId, eventId) =>
-    emptyWhenVisible(viewerId, eventId, []),
+  listSettlements,
 }

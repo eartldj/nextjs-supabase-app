@@ -117,7 +117,23 @@ export const EVENT_MESSAGES = {
   SETTLEMENT_BANK_LABEL: '은행',
   SETTLEMENT_ACCOUNT_LABEL: '계좌번호',
   SETTLEMENT_HOLDER_LABEL: '예금주',
-  SETTLEMENT_TARGETS: '대상 (참석자 기준)',
+  SETTLEMENT_TARGETS: '대상 (참석자는 기본 선택)',
+  SETTLEMENT_HOST_NAME: '나(주최자)',
+  SETTLEMENT_UNKNOWN_NAME: '이름 없음',
+  SETTLEMENT_EDIT: '수정',
+  SETTLEMENT_EDIT_TITLE: '정산 수정',
+  SETTLEMENT_CANCEL: '닫기',
+  SETTLEMENT_SAVING: '저장 중...',
+  SETTLEMENT_RESPLIT: '균등 분할로 다시 나누기',
+  SETTLEMENT_EDIT_NOTICE:
+    '금액이 바뀐 대상자의 송금 상태는 미송금으로 돌아가요.',
+  SETTLEMENT_AMOUNT_INVALID:
+    '대상 금액은 1원 이상 정수로 입력해 주세요. 빼려면 선택을 해제해 주세요.',
+  SETTLEMENT_ACCOUNT_INVALID:
+    '계좌번호는 숫자와 - 만 5~30자, 은행은 30자, 예금주는 50자 이하로 입력해 주세요.',
+  SETTLEMENT_SAVE_FAILED: '정산을 저장하지 못했어요. 다시 시도해 주세요.',
+  SETTLEMENT_TARGET_INVALID:
+    '대상에 넣을 수 없는 사람이 있어요. 새로고침 후 다시 시도해 주세요.',
   SETTLEMENT_HOST_SHARE: '주최자 부담',
   SETTLEMENT_OVER_TOTAL: '대상 금액 합계가 총액을 넘어요.',
   SETTLEMENT_ITEM_EMPTY: '항목 이름을 입력해 주세요.',
@@ -126,8 +142,6 @@ export const EVENT_MESSAGES = {
   SETTLEMENT_ACCOUNT_REQUIRED: '은행, 계좌번호, 예금주를 모두 입력해 주세요.',
   SETTLEMENT_NO_TARGET: '대상이 없으면 정산을 만들 수 없어요.',
   SETTLEMENT_SUBMIT: '정산 저장',
-  SETTLEMENT_PENDING:
-    '정산 저장은 실제 데이터 연결 단계(Task 022)에서 동작해요.',
   SETTLEMENT_ACCOUNT_HIDDEN: '계좌는 정산 대상자와 주최자에게만 보여요.',
   SETTLEMENT_ACCOUNT: '입금 계좌',
   SETTLEMENT_SEND: '송금했어요',
