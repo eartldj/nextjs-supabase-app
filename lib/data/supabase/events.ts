@@ -16,6 +16,8 @@ import {
 import { getRemainingSeats, isEventFull } from '@/lib/data/derive'
 import type { DataRepository, EventDetail } from '@/lib/data/repository'
 import { createClient } from '@/lib/supabase/server'
+import { fetchAttendance } from './attendance'
+import { fetchNotices } from './notices'
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -122,13 +124,26 @@ const getEventDetail = cache(
   },
 )
 
-// 탭 데이터는 Task 018~023에서 연결한다. 그전까지 볼 수 있는 이벤트에는 빈 결과를 준다
+// 카풀(보류)과 정산(Task 022~023) 탭은 아직 연결하지 않았다. 그전까지 볼 수 있는 이벤트에는 빈 결과를 준다
 async function emptyWhenVisible<T>(
   viewerId: string | null,
   eventId: string,
   empty: T,
 ): Promise<T | null> {
   return (await getEventDetail(viewerId, eventId)) ? empty : null
+}
+
+// 볼 수 없는 이벤트면 탭 조회를 하지 않고 null을 돌려준다
+async function getAttendance(viewerId: string | null, eventId: string) {
+  const detail = await getEventDetail(viewerId, eventId)
+  if (!detail) return null
+  const isGroupHost = detail.canManage && detail.event.group_id !== null
+  return fetchAttendance(eventId, isGroupHost)
+}
+
+async function listNotices(viewerId: string | null, eventId: string) {
+  if (!(await getEventDetail(viewerId, eventId))) return null
+  return fetchNotices(eventId)
 }
 
 export const eventRepository: Pick<
@@ -140,9 +155,8 @@ export const eventRepository: Pick<
   | 'listSettlements'
 > = {
   getEventDetail,
-  getAttendance: (viewerId, eventId) =>
-    emptyWhenVisible(viewerId, eventId, { rows: [], unanswered: null }),
-  listNotices: (viewerId, eventId) => emptyWhenVisible(viewerId, eventId, []),
+  getAttendance,
+  listNotices,
   listCarpools: (viewerId, eventId) => emptyWhenVisible(viewerId, eventId, []),
   listSettlements: (viewerId, eventId) =>
     emptyWhenVisible(viewerId, eventId, []),

@@ -1,7 +1,5 @@
 'use client'
 
-import { useState } from 'react'
-
 import { Button } from '@/components/ui/button'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import {
@@ -9,6 +7,7 @@ import {
   type ResponseStatus,
   type SelectableResponseStatus,
 } from '@/lib/constants/status'
+import { useResponse } from '@/lib/hooks/use-response'
 
 const OPTIONS: { value: SelectableResponseStatus; label: string }[] = [
   {
@@ -20,6 +19,7 @@ const OPTIONS: { value: SelectableResponseStatus; label: string }[] = [
 ]
 
 type ResponseControlProps = {
+  eventId: string
   initialStatus: ResponseStatus
   isCancelled: boolean
   isFull: boolean
@@ -30,7 +30,6 @@ function ResponseNotice({ message }: { message: string }) {
   return <p className="text-sm text-muted-foreground">{message}</p>
 }
 
-// 정원이 찼을 때 참석 버튼은 막고, 미정·불참은 허용한다.
 // 정원이 찼을 때 참석 버튼은 막고, 미정·불참은 허용한다. 이미 선택된 버튼은 막지 않는다.
 function isOptionBlocked(
   option: SelectableResponseStatus,
@@ -43,10 +42,12 @@ function isOptionBlocked(
 function ResponseButtons({
   status,
   isFull,
+  isPending,
   onChoose,
 }: {
   status: ResponseStatus
   isFull: boolean
+  isPending: boolean
   onChoose: (next: SelectableResponseStatus) => void
 }) {
   return (
@@ -57,7 +58,7 @@ function ResponseButtons({
           type="button"
           variant={status === option.value ? 'default' : 'outline'}
           aria-pressed={status === option.value}
-          disabled={isOptionBlocked(option.value, status, isFull)}
+          disabled={isPending || isOptionBlocked(option.value, status, isFull)}
           onClick={() => onChoose(option.value)}
         >
           {option.label}
@@ -69,10 +70,12 @@ function ResponseButtons({
 
 function ResponseHints({
   isFull,
-  pending,
+  isPending,
+  message,
 }: {
   isFull: boolean
-  pending: boolean
+  isPending: boolean
+  message: string | null
 }) {
   return (
     <>
@@ -81,40 +84,45 @@ function ResponseHints({
           {EVENT_MESSAGES.RESPONSE_FULL_NOTICE}
         </p>
       )}
-      {pending && (
+      {isPending && (
         <p role="status" className="text-xs text-muted-foreground">
-          {EVENT_MESSAGES.RESPONSE_PENDING}
+          {EVENT_MESSAGES.RESPONSE_SAVING}
+        </p>
+      )}
+      {message && (
+        <p role="alert" className="text-sm text-red-500">
+          {message}
         </p>
       )}
     </>
   )
 }
 
-// 참석 응답 버튼. 저장 연결은 Task 018에서 하므로 지금은 화면 상태만 바뀐다.
+// 참석 응답 버튼. 선택하면 바로 저장한다.
 export function ResponseControl({
+  eventId,
   initialStatus,
   isCancelled,
   isFull,
   isLoggedIn,
 }: ResponseControlProps) {
-  const [status, setStatus] = useState<ResponseStatus>(initialStatus)
-  const [pending, setPending] = useState(false)
+  const { message, isPending, choose } = useResponse(eventId)
 
   if (!isLoggedIn)
     return <ResponseNotice message={EVENT_MESSAGES.RESPONSE_LOGIN_REQUIRED} />
   if (isCancelled)
     return <ResponseNotice message={EVENT_MESSAGES.RESPONSE_CANCELLED} />
 
-  const choose = (next: SelectableResponseStatus) => {
-    setStatus(next)
-    setPending(true)
-  }
-
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold">{EVENT_MESSAGES.RESPONSE_TITLE}</h2>
-      <ResponseButtons status={status} isFull={isFull} onChoose={choose} />
-      <ResponseHints isFull={isFull} pending={pending} />
+      <ResponseButtons
+        status={initialStatus}
+        isFull={isFull}
+        isPending={isPending}
+        onChoose={choose}
+      />
+      <ResponseHints isFull={isFull} isPending={isPending} message={message} />
     </section>
   )
 }

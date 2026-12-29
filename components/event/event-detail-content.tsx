@@ -54,6 +54,7 @@ function ResponseCard({
     <Card>
       <CardContent className="p-4">
         <ResponseControl
+          eventId={detail.event.id}
           initialStatus={detail.myStatus}
           isCancelled={detail.event.status === EVENT_STATUS.CANCELLED}
           isFull={detail.isFull}

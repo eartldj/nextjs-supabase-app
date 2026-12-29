@@ -81,7 +81,7 @@ export async function NoticesPanel({
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-sm font-semibold">{EVENT_MESSAGES.NOTICE_TITLE}</h2>
-      {detail.canManage && <NoticeComposer />}
+      {detail.canManage && <NoticeComposer eventId={eventId} />}
       <NoticeList notices={notices} detail={detail} />
     </section>
   )

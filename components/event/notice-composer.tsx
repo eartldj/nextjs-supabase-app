@@ -37,10 +37,21 @@ function NoticeFields({
   )
 }
 
-function NoticeActions({ onClose }: { onClose: () => void }) {
+function NoticeActions({
+  isPending,
+  onClose,
+}: {
+  isPending: boolean
+  onClose: () => void
+}) {
   return (
     <div className="flex gap-2">
-      <Button type="submit" size="xl" className="flex-1">
+      {isPending && (
+        <span role="status" className="sr-only">
+          {EVENT_MESSAGES.NOTICE_SAVING}
+        </span>
+      )}
+      <Button type="submit" size="xl" className="flex-1" disabled={isPending}>
         {EVENT_MESSAGES.NOTICE_SUBMIT}
       </Button>
       <Button
@@ -56,8 +67,14 @@ function NoticeActions({ onClose }: { onClose: () => void }) {
   )
 }
 
-function NoticeForm({ onClose }: { onClose: () => void }) {
-  const form = useNoticeForm()
+function NoticeForm({
+  eventId,
+  onClose,
+}: {
+  eventId: string
+  onClose: () => void
+}) {
+  const form = useNoticeForm(eventId, onClose)
   return (
     <form
       onSubmit={form.submit}
@@ -72,18 +89,13 @@ function NoticeForm({ onClose }: { onClose: () => void }) {
         error={form.error}
         onChange={form.changeContent}
       />
-      {form.isValid && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {EVENT_MESSAGES.NOTICE_PENDING}
-        </p>
-      )}
-      <NoticeActions onClose={onClose} />
+      <NoticeActions isPending={form.isPending} onClose={onClose} />
     </form>
   )
 }
 
 // 주최자용 공지 작성. 닫힌 상태에서는 버튼만 보인다.
-export function NoticeComposer() {
+export function NoticeComposer({ eventId }: { eventId: string }) {
   const [isOpen, setIsOpen] = useState(false)
   if (!isOpen) {
     return (
@@ -92,5 +104,5 @@ export function NoticeComposer() {
       </Button>
     )
   }
-  return <NoticeForm onClose={() => setIsOpen(false)} />
+  return <NoticeForm eventId={eventId} onClose={() => setIsOpen(false)} />
 }

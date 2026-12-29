@@ -7,6 +7,9 @@ export const EVENT_RPC = {
   JOIN: 'join_event_by_code',
   GET_INVITE_CODE: 'get_event_invite_code',
   REISSUE_INVITE_CODE: 'regenerate_event_invite_code',
+  RESPOND: 'set_event_response',
+  LIST_ATTENDANCE: 'list_event_attendance',
+  LIST_NOTICES: 'list_event_notices',
 } as const
 
 // 클라이언트는 select('*')를 쓸 수 없으므로 컬럼을 직접 적는다 (invite_code 제외)
@@ -17,6 +20,7 @@ export const EVENT_TABLE = {
   EVENTS: 'events',
   GROUPS: 'groups',
   RESPONSES: 'event_responses',
+  NOTICES: 'notices',
 } as const
 
 // DB 함수가 던지는 고정 오류 코드 (supabase/migrations/*_create_event_functions.sql)
@@ -25,6 +29,8 @@ export const EVENT_RPC_ERROR = {
   CAPACITY_BELOW_ATTENDING: 'capacity_below_attending',
   ALREADY_CANCELLED: 'already_cancelled',
   NOT_CANCELLABLE: 'not_cancellable',
+  EVENT_FULL: 'event_full',
+  EVENT_CANCELLED: 'event_cancelled',
 } as const
 
 export const EVENT_LOG_MESSAGES = {
@@ -39,4 +45,8 @@ export const EVENT_LOG_MESSAGES = {
   FETCH_GROUP_NAME: '[event] 모임 이름 조회 실패',
   FETCH_RESPONSE: '[event] 내 응답 조회 실패',
   FETCH_ATTENDING: '[event] 참석 인원 조회 실패',
+  FETCH_ATTENDANCE: '[event] 참석 명단 조회 실패',
+  FETCH_NOTICES: '[event] 공지 조회 실패',
+  RESPOND_FAILED: '[event] 응답 저장 실패',
+  CREATE_NOTICE_FAILED: '[event] 공지 저장 실패',
 } as const
