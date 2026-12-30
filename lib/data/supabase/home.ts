@@ -66,7 +66,7 @@ async function fetchRemitTodos(
   }
   return data
     .sort((a, b) =>
-      a.settlements.created_at.localeCompare(b.settlements.created_at),
+      b.settlements.created_at.localeCompare(a.settlements.created_at),
     )
     .map(({ amount, settlements }) => ({
       kind: 'remit',
@@ -83,7 +83,7 @@ async function fetchGroups(
   const { data, error } = await supabase
     .from(GROUP_TABLE.GROUPS)
     .select(HOME_GROUP_SELECT)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
   if (error) {
     console.error(HOME_LOG_MESSAGES.FETCH_GROUPS, error)
     return null

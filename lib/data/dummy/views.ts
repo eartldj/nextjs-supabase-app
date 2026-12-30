@@ -59,7 +59,9 @@ export function buildHomeEvents(
 
 // 미송금 정산은 이벤트가 취소되어도 할 일에 남긴다 (Task 025, PRD 가정 4)
 export function buildRemitTodos(seed: DummySeed, viewerId: string): HomeTodo[] {
-  return seed.settlementItems
+  // 최근 정산이 먼저다. 시드는 만든 순서라 뒤집는다
+  return [...seed.settlementItems]
+    .reverse()
     .filter(
       (item) =>
         item.user_id === viewerId && item.status === REMITTANCE_STATUS.UNPAID,
@@ -87,6 +89,7 @@ export function buildGroupSummaries(
 ): GroupSummary[] {
   return seed.groups
     .filter((group) => isGroupMember(seed, group.id, viewerId))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((group) => ({
       id: group.id,
       name: group.name,
