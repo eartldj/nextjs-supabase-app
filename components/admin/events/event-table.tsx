@@ -8,6 +8,7 @@ import { formatKoreanDateTime } from '@/lib/format-datetime'
 type RowHandlers = {
   onDetail: (row: AdminEventRow) => void
   onCancel: (row: AdminEventRow) => void
+  isPending: boolean
 }
 
 const HEAD_CELLS = [
@@ -18,10 +19,29 @@ const HEAD_CELLS = [
   ADMIN_MESSAGES.COL_ACTIONS,
 ]
 
+function CancelButton({
+  row,
+  onCancel,
+  isPending,
+}: Omit<RowHandlers, 'onDetail'> & { row: AdminEventRow }) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="destructive"
+      disabled={!row.canCancel || isPending}
+      title={row.canCancel ? undefined : ADMIN_MESSAGES.NO_ACTION_REASON_ENDED}
+      onClick={() => onCancel(row)}
+    >
+      {ADMIN_MESSAGES.CANCEL_EVENT}
+    </Button>
+  )
+}
+
 function EventActions({
   row,
   onDetail,
-  onCancel,
+  ...handlers
 }: RowHandlers & { row: AdminEventRow }) {
   return (
     <div className="flex gap-2">
@@ -33,18 +53,7 @@ function EventActions({
       >
         {ADMIN_MESSAGES.DETAIL}
       </Button>
-      <Button
-        type="button"
-        size="sm"
-        variant="destructive"
-        disabled={!row.canCancel}
-        title={
-          row.canCancel ? undefined : ADMIN_MESSAGES.NO_ACTION_REASON_ENDED
-        }
-        onClick={() => onCancel(row)}
-      >
-        {ADMIN_MESSAGES.CANCEL_EVENT}
-      </Button>
+      <CancelButton row={row} {...handlers} />
     </div>
   )
 }

@@ -2,16 +2,16 @@
 
 import { useState } from 'react'
 
-import { ADMIN_MESSAGES } from '@/lib/constants/admin-messages'
+import { setUserStatusAction } from '@/app/(admin)/admin/actions'
 import { USER_STATUS } from '@/lib/constants/status'
 import type { AdminUserRow } from '@/lib/data/repository'
+import { useAdminAction } from '@/lib/hooks/use-admin-action'
 
-// 사용자 관리 화면의 상세 창, 정지·해제 확인, 안내 문구 상태를 묶는다.
-// 정지·해제는 확인 창까지 동작하고, 실제 저장은 DB 연결 단계에서 한다.
+// 사용자 관리 화면의 상세 창, 정지·해제 확인, 저장 상태를 묶는다.
 export function useUserManager() {
   const [detail, setDetail] = useState<AdminUserRow | null>(null)
   const [toggleTarget, setToggleTarget] = useState<AdminUserRow | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const { notice, isPending, run } = useAdminAction()
 
   const resumeMode = toggleTarget?.status === USER_STATUS.SUSPENDED
 
@@ -19,14 +19,17 @@ export function useUserManager() {
     detail,
     toggleTarget,
     notice,
+    isPending,
     resumeMode,
     openDetail: (row: AdminUserRow) => setDetail(row),
     closeDetail: () => setDetail(null),
     askToggle: (row: AdminUserRow) => setToggleTarget(row),
     dismissToggle: () => setToggleTarget(null),
     confirmToggle: () => {
+      if (!toggleTarget) return
+      const next = resumeMode ? USER_STATUS.ACTIVE : USER_STATUS.SUSPENDED
       setToggleTarget(null)
-      setNotice(ADMIN_MESSAGES.ACTION_PENDING)
+      run(() => setUserStatusAction(toggleTarget.id, next))
     },
   }
 }

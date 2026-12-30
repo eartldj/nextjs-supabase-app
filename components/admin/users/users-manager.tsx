@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 
 import { ModalDialog } from '@/components/modal-dialog'
+import { ActionNotice } from '@/components/admin/action-notice'
 import { UserDetail } from '@/components/admin/users/user-detail'
 import { UserFilters } from '@/components/admin/users/user-filters'
 import { UserTable } from '@/components/admin/users/user-table'
@@ -75,15 +76,12 @@ export function UsersManager({ rows }: { rows: AdminUserRow[] }) {
         onQuery={setQuery}
         onStatus={setStatus}
       />
-      {manager.notice && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {manager.notice}
-        </p>
-      )}
+      <ActionNotice message={manager.notice} />
       <UserTable
         rows={visible}
         onDetail={manager.openDetail}
         onToggle={manager.askToggle}
+        isPending={manager.isPending}
       />
       <UserDialogs manager={manager} />
     </div>

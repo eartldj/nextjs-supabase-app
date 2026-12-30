@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 
 import { ModalDialog } from '@/components/modal-dialog'
+import { ActionNotice } from '@/components/admin/action-notice'
 import { EventDetail } from '@/components/admin/events/event-detail'
 import { EventFilters } from '@/components/admin/events/event-filters'
 import { EventTable } from '@/components/admin/events/event-table'
@@ -15,7 +16,7 @@ import { useEventManager } from '@/lib/hooks/use-event-manager'
 
 type EventManager = ReturnType<typeof useEventManager>
 
-// 상세 창과 취소 확인 창. 취소 확인 후에도 실제 저장은 DB 연결 단계에서 한다.
+// 상세 창과 취소 확인 창
 function EventDialogs({ manager }: { manager: EventManager }) {
   return (
     <>
@@ -60,15 +61,12 @@ export function EventsManager({ rows }: { rows: AdminEventRow[] }) {
         onQuery={setQuery}
         onPhase={setPhase}
       />
-      {manager.notice && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {manager.notice}
-        </p>
-      )}
+      <ActionNotice message={manager.notice} />
       <EventTable
         rows={visible}
         onDetail={manager.openDetail}
         onCancel={manager.askCancel}
+        isPending={manager.isPending}
       />
       <EventDialogs manager={manager} />
     </div>
