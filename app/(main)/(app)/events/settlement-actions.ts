@@ -15,7 +15,12 @@ import {
   SETTLEMENT_LOG_MESSAGES,
   SETTLEMENT_RPC,
   SETTLEMENT_RPC_ERROR,
+  SETTLEMENT_STALE_ERRORS,
 } from '@/lib/constants/settlement-rpc'
+import {
+  REMITTANCE_STATUS,
+  type RemittanceStatus,
+} from '@/lib/constants/status'
 import { createClient } from '@/lib/supabase/server'
 import {
   checkSettlementForm,
@@ -116,4 +121,62 @@ export async function saveSettlementAction(
     redirect(buildAuthHref(AUTH_LOGIN_PATH, buildEventPath(eventId)))
   }
   return { message: known ?? failed }
+}
+
+export type RemittanceChange = {
+  eventId: string
+  settlementId: string
+  userId: string
+  status: RemittanceStatus
+  // 화면에서 본 금액. 그사이 금액이 바뀌었으면 DB가 거부한다
+  amount: number
+}
+
+function isRemittanceChange(value: unknown): value is RemittanceChange {
+  if (typeof value !== 'object' || value === null) return false
+  const input = value as Record<string, unknown>
+  const statuses: unknown[] = Object.values(REMITTANCE_STATUS)
+  return (
+    [input.eventId, input.settlementId, input.userId].every(isUuid) &&
+    statuses.includes(input.status) &&
+    Number.isInteger(input.amount)
+  )
+}
+
+async function handleStatusError(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  error: { message: string; code: string },
+  eventPath: string,
+): Promise<SettlementActionResult> {
+  const stale = SETTLEMENT_STALE_ERRORS.includes(error.message)
+  const reason = stale ? error.message : error.code
+  console.error(SETTLEMENT_LOG_MESSAGES.STATUS_FAILED, reason)
+  if (await clearGoneSession(supabase)) {
+    redirect(buildAuthHref(AUTH_LOGIN_PATH, eventPath))
+  }
+  if (!stale) return { message: EVENT_MESSAGES.SETTLEMENT_STATUS_FAILED }
+  revalidatePath(eventPath)
+  return { message: EVENT_MESSAGES.SETTLEMENT_STATUS_CHANGED }
+}
+
+export async function setRemittanceStatusAction(
+  change: RemittanceChange,
+): Promise<SettlementActionResult> {
+  if (!isRemittanceChange(change)) {
+    return { message: EVENT_MESSAGES.SETTLEMENT_STATUS_FAILED }
+  }
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  if (!data) return { message: EVENT_MESSAGES.LOGIN_REQUIRED }
+
+  const { error } = await supabase.rpc(SETTLEMENT_RPC.SET_STATUS, {
+    p_settlement_id: change.settlementId,
+    p_user_id: change.userId,
+    p_status: change.status,
+    p_amount: change.amount,
+  })
+  const eventPath = buildEventPath(change.eventId)
+  if (error) return handleStatusError(supabase, error, eventPath)
+  revalidatePath(eventPath)
+  return { message: null }
 }

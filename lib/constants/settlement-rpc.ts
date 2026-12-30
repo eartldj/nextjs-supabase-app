@@ -1,6 +1,7 @@
 // 정산 관련 DB 함수·테이블 이름, 조회 컬럼, 고정 오류 코드.
 export const SETTLEMENT_RPC = {
   SAVE: 'save_settlement',
+  SET_STATUS: 'set_remittance_status',
 } as const
 
 export const SETTLEMENT_TABLE = {
@@ -21,9 +22,20 @@ export const SETTLEMENT_RPC_ERROR = {
   NO_TARGET: 'no_target',
   INVALID_TARGET: 'invalid_target',
   OVER_TOTAL: 'over_total',
+  ITEM_NOT_FOUND: 'item_not_found',
+  AMOUNT_CHANGED: 'amount_changed',
+  INVALID_TRANSITION: 'invalid_transition',
 } as const
+
+// 화면이 낡아서 생기는 오류. 목록을 다시 읽어 최신 상태를 보여 준다
+export const SETTLEMENT_STALE_ERRORS: readonly string[] = [
+  SETTLEMENT_RPC_ERROR.ITEM_NOT_FOUND,
+  SETTLEMENT_RPC_ERROR.AMOUNT_CHANGED,
+  SETTLEMENT_RPC_ERROR.INVALID_TRANSITION,
+]
 
 export const SETTLEMENT_LOG_MESSAGES = {
   FETCH: '[settlement] 정산 조회 실패',
   SAVE_FAILED: '[settlement] 정산 저장 실패',
+  STATUS_FAILED: '[settlement] 송금 상태 변경 실패',
 } as const

@@ -147,8 +147,9 @@ export const EVENT_MESSAGES = {
   SETTLEMENT_SEND: '송금했어요',
   SETTLEMENT_CONFIRM: '입금 확인',
   SETTLEMENT_RESET: '미송금으로 되돌리기',
-  SETTLEMENT_STATUS_PENDING:
-    '송금 상태 변경은 실제 데이터 연결 단계(Task 023)에서 동작해요.',
+  SETTLEMENT_STATUS_FAILED: '송금 상태를 바꾸지 못했어요. 다시 시도해 주세요.',
+  SETTLEMENT_STATUS_CHANGED:
+    '그사이 정산 내용이 바뀌었어요. 최신 상태를 확인해 주세요.',
   SETTLEMENT_UNPAID_COPY: '미송금 안내 문구 복사',
   SETTLEMENT_MY_AMOUNT: '내 금액',
   RECEIPT_TITLE: '영수증 첨부',

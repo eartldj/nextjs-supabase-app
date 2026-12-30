@@ -136,15 +136,19 @@ function ItemList({
   view,
   viewerId,
   isOwner,
-}: Pick<SettlementCardProps, 'view' | 'viewerId' | 'isOwner'>) {
+  eventId,
+}: Pick<SettlementCardProps, 'view' | 'viewerId' | 'isOwner' | 'eventId'>) {
   return (
     <ul className="flex flex-col">
       {view.items.map((item) => (
         <SettlementItemRow
-          key={`${item.userId}-${item.status}-${item.amount}`}
+          key={item.userId}
+          eventId={eventId}
+          settlementId={view.settlement.id}
+          userId={item.userId}
           name={item.displayName}
           amount={item.amount}
-          initialStatus={item.status}
+          status={item.status}
           isMine={item.userId === viewerId}
           isOwner={isOwner}
         />
