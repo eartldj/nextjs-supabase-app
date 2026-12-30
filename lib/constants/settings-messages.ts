@@ -1,6 +1,7 @@
 // 설정 화면 문구. 화면 코드에 한국어를 직접 쓰지 않도록 여기에 모은다.
 export const SETTINGS_MESSAGES = {
   DISPLAY_NAME_LABEL: '표시 이름',
+  DISPLAY_NAME_MISSING: '이름 없음',
   DISPLAY_NAME_HELP: '모임원에게 이 이름으로 보여요.',
   DISPLAY_NAME_EMPTY: '표시 이름을 입력해 주세요.',
   DISPLAY_NAME_TOO_LONG: '표시 이름은 50자 이하로 입력해 주세요.',

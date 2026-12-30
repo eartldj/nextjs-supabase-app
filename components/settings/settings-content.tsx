@@ -11,11 +11,13 @@ import { formatKoreanDate } from '@/lib/format-datetime'
 
 // 프로필 사진 옆에 이름, 이메일, 가입일을 간단히 보여 준다.
 function ProfileSummary({ settings }: { settings: OwnSettings }) {
+  // 가입 때 이름을 받지 않은 계정은 비어 있다
+  const name = settings.displayName || SETTINGS_MESSAGES.DISPLAY_NAME_MISSING
   return (
     <section className="flex items-center gap-4">
-      <ProfileAvatar src={settings.avatarUrl} name={settings.displayName} />
+      <ProfileAvatar src={settings.avatarUrl} name={name} />
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="truncate text-xl font-bold">{settings.displayName}</p>
+        <p className="truncate text-xl font-bold">{name}</p>
         <p className="truncate text-sm text-muted-foreground">
           {settings.email}
         </p>

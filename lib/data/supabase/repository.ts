@@ -1,4 +1,4 @@
-// Supabase 데이터 구현. 모임 상세와 이벤트 상세가 실데이터이고, 나머지는 기능별로 바꾼다.
+// Supabase 데이터 구현. 모임·이벤트 상세와 내 설정이 실데이터이고, 나머지는 기능별로 바꾼다.
 // 권한은 RLS와 DB 함수가 판단한다. 여기서는 조회 결과를 화면 타입으로 옮기기만 한다.
 import {
   GROUP_COLUMNS,
@@ -18,6 +18,7 @@ import type {
 import { createClient } from '@/lib/supabase/server'
 import { eventRepository } from './events'
 import { getInvitePreview } from './invites'
+import { getOwnSettings } from './settings'
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -120,5 +121,6 @@ export function createSupabaseRepository(
     ...eventRepository,
     getGroupDetail,
     getInvitePreview,
+    getOwnSettings,
   }
 }
