@@ -37,6 +37,7 @@ export function parseInviteCode(path: string): string | null {
 export const LOGIN_REASON_PARAM = 'reason'
 export const LOGIN_REASON_OWNER = 'owner'
 export const LOGIN_REASON_SUSPENDED = 'suspended'
+export const SUSPENDED_LOGIN_HREF = `${AUTH_LOGIN_PATH}?${LOGIN_REASON_PARAM}=${LOGIN_REASON_SUSPENDED}`
 
 // 모임 주최자가 자기 초대 링크에서 참여를 누르면 다른 계정으로 로그인하도록 보낸다.
 export function buildOwnerLoginHref(inviteCode: string): string {

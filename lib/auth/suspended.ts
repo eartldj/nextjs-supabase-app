@@ -1,4 +1,5 @@
-// 정지 계정 로그아웃 (docs/DATABASE.md 10.7절). proxy에서만 호출한다.
+// 정지 계정 로그아웃 (docs/DATABASE.md 10.7절). signOutIfSuspended는 proxy에서만 호출하고,
+// isSuspended는 브라우저의 use-suspended-guard도 쓴다.
 // 데이터 차단은 DB가 맡고, 여기서는 로그아웃과 안내 화면 이동만 한다.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NextRequest } from 'next/server'
@@ -25,7 +26,7 @@ function needsCheck(request: NextRequest): boolean {
 }
 
 // 조회에 실패하면 통과시킨다. 일시 오류로 전원이 로그아웃되지 않게 하며, 데이터는 DB가 계속 막는다
-async function isSuspended(
+export async function isSuspended(
   supabase: SupabaseClient<Database>,
   userId: string,
 ): Promise<boolean> {
