@@ -4,6 +4,7 @@ import { AccessDenied } from '@/components/access-denied'
 import { UnansweredCopy } from '@/components/event/unanswered-copy'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import {
+  EVENT_STATUS,
   RESPONSE_STATUS,
   RESPONSE_STATUS_LABELS,
   type ResponseStatus,
@@ -90,10 +91,12 @@ function UnansweredSection({
   rows,
   eventId,
   eventTitle,
+  canCopy,
 }: {
   rows: ResponseRow[]
   eventId: string
   eventTitle: string
+  canCopy: boolean
 }) {
   return (
     <section className="flex flex-col gap-3 rounded-md border p-3">
@@ -101,7 +104,7 @@ function UnansweredSection({
         {EVENT_MESSAGES.UNANSWERED_TITLE}
       </h3>
       <UnansweredList rows={rows} />
-      {rows.length > 0 && (
+      {canCopy && rows.length > 0 && (
         <UnansweredCopy
           eventId={eventId}
           eventTitle={eventTitle}
@@ -137,6 +140,8 @@ export async function AttendancePanel({
           rows={attendance.unanswered}
           eventId={eventId}
           eventTitle={detail.event.title}
+          // 취소된 이벤트는 응답을 바꿀 수 없어 응답 요청 문구를 만들지 않는다
+          canCopy={detail.event.status !== EVENT_STATUS.CANCELLED}
         />
       )}
     </section>
