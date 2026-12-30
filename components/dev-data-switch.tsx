@@ -104,7 +104,7 @@ export function DevDataSwitch() {
           cookieName={DUMMY_COOKIE.VIEWER}
           labels={DUMMY_VIEWER_LABELS}
           resolve={resolveViewerKey}
-          fallback={DUMMY_VIEWER.HOST}
+          fallback={DUMMY_VIEWER.REAL}
         />
         <CookieSelect
           label={DEV_SWITCH_LABELS.SCENARIO}

@@ -9,6 +9,9 @@ import {
   ADMIN_USERS_PATH,
 } from '@/lib/constants/routes'
 
+// 접근 불가 안내를 읽고 내 홈으로 넘어가기까지의 시간
+export const ADMIN_DENIED_REDIRECT_MS = 3000
+
 export type AdminNavItem = {
   label: string
   href: string

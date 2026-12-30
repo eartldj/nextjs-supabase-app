@@ -1,4 +1,4 @@
-import { AccessDenied } from '@/components/access-denied'
+import { AdminAccessDenied } from '@/components/admin/admin-access-denied'
 import { UsersManager } from '@/components/admin/users/users-manager'
 import { ADMIN_MESSAGES } from '@/lib/constants/admin-messages'
 import { getRequestContext } from '@/lib/data'
@@ -7,7 +7,7 @@ import { getRequestContext } from '@/lib/data'
 export async function UsersContent() {
   const { viewerId, repository } = await getRequestContext()
   const rows = await repository.listAdminUsers(viewerId)
-  if (!rows) return <AccessDenied />
+  if (!rows) return <AdminAccessDenied />
 
   return (
     <div className="flex flex-col gap-6">

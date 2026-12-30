@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 
-import { InvitePreviewCard } from '@/components/invite-preview-card'
+import { InvitePreviewCard } from '@/components/invite/invite-preview-card'
 import { LoadingState } from '@/components/loading-state'
 import { getRequestContext } from '@/lib/data'
 
@@ -24,12 +24,10 @@ async function InviteContent({ params }: InvitePageProps) {
 
 export default function InvitePreviewPage(props: InvitePageProps) {
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <Suspense fallback={<LoadingState />}>
-          <InviteContent params={props.params} />
-        </Suspense>
-      </div>
+    <div className="w-full px-4 py-6">
+      <Suspense fallback={<LoadingState />}>
+        <InviteContent params={props.params} />
+      </Suspense>
     </div>
   )
 }

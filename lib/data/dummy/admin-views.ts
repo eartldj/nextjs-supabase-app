@@ -15,7 +15,7 @@ import type {
   AdminStats,
   AdminUserRow,
 } from '@/lib/data/repository'
-import { countAttending, getEventPhase } from '@/lib/data/derive'
+import { countAttending, getEventPhase, isUpcoming } from '@/lib/data/derive'
 import { maskEmail } from '@/lib/privacy/mask-email'
 import { displayNameOf, groupNameOf } from './access'
 import type { DummyAccount, DummySeed } from './seed'
@@ -97,6 +97,8 @@ export function toAdminEventRow(
     attendingCount: countAttending(responses),
     capacity: event.capacity,
     canCancel: phase === EVENT_PHASE.UPCOMING,
+    canRestore:
+      phase === EVENT_PHASE.CANCELLED && isUpcoming(event.starts_at, now),
   }
 }
 

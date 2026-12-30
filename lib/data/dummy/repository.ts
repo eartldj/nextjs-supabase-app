@@ -1,4 +1,5 @@
 // 더미 데이터 구현. 화면은 이 파일을 직접 import하지 않고 lib/data/repository.ts의 타입만 쓴다.
+import { buildRespondTodos } from '@/lib/data/derive'
 import type { DataRepository } from '@/lib/data/repository'
 import {
   buildAdminDashboard,
@@ -24,7 +25,6 @@ import {
   buildInvitePreview,
   buildNoticeViews,
   buildRemitTodos,
-  buildRespondTodos,
   buildSettlementViews,
 } from './views'
 import { DUMMY_SCENARIO, type DummyScenarioKey } from './config'

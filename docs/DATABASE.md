@@ -459,7 +459,7 @@ ERD 해석
 | group_members | — | I* (초대 코드로 가입) | S (같은 모임, 표시 이름은 함수) | — | S | — |
 | events | — | I* (이벤트 만들기, 초대 코드로 참여) | S (모임 이벤트, 초대 코드 제외) | S (초대 코드 제외) | S, U(제목·일시·장소·설명·정원*), 취소*, 초대 코드 재발급* | — |
 | event_responses | — | — | — | S (같은 이벤트 전체), 본인 행 I*·U* | S | — |
-| notices | — | — | S (모임 이벤트) | S | S, I (작성) | — |
+| notices | — | — | S (모임 이벤트) | S | S, I (작성), U, D | — |
 | carpools | — | — | S (모임 이벤트) | S, 운전자 본인 I*·D* | S | — |
 | carpool_riders | — | — | S (모임 이벤트) | S, 본인 I*·D* | S | — |
 | settlements | — | — | — | — | S, I*, U* | S (본인 대상 정산만) |
@@ -481,7 +481,7 @@ ERD 해석
 매트릭스 설명
 
 - 대상이 아닌 참여자에게는 정산 항목 자체를 보이지 않는다 (로드맵 제안, 확정).
-- 공지는 주최자만 작성한다. 수정·삭제는 PRD에 없으므로 허용하지 않는다.
+- 공지는 주최자만 작성·수정·삭제한다 (수정·삭제는 2026-12-29 추가).
 - 모임 이벤트의 모임 멤버는 응답 행이 없어도 이벤트와 공지·카풀 조회가 가능하다.
 - 이벤트 링크로 참여해도 모임에는 자동 가입되지 않는다 (가정 2). 따라서 모임 멤버가 아닌 참여자는 `groups`를 조회할 수 없다.
 - 이벤트 참여자는 타인의 응답 상태와 표시 이름만 본다. 이메일은 어떤 경로로도 볼 수 없다.
@@ -496,7 +496,7 @@ ERD 해석
 | group_members | 전체 | 없음 |
 | events | `invite_code` 제외 전체 | `title`, `starts_at`, `location`, `description`, `image_url`(예약). `capacity`, `status`는 RPC |
 | event_responses | 전체 | 없음 |
-| notices | 전체 | 추가만: `event_id`, `content` (`author_id`는 `auth.uid()` 고정) |
+| notices | 전체 | 추가: `event_id`, `content` (`author_id`는 `auth.uid()` 고정). 수정: `content`만. 삭제: 행. 모두 주최자만 |
 | carpools, carpool_riders | 전체 | 없음 |
 | settlements | 전체 | 없음 |
 | settlement_accounts | 전체 | 없음 |
@@ -509,11 +509,11 @@ ERD 해석
 | 모임 초대 코드 | 모임 주최자 | `get_group_invite_code(group_id)` |
 | 이벤트 초대 코드 | 이벤트 주최자 | `get_event_invite_code(event_id)` |
 | 초대 미리보기(이벤트) | 코드를 가진 누구나, 비로그인 포함 | `get_invite_preview(code)`: 제목과 일시만 반환 |
-| 초대 미리보기(모임) | 코드를 가진 누구나 | 유효 여부만 반환. 모임 정보 없음 (가정 1) |
+| 초대 미리보기(모임) | 코드를 가진 누구나, 비로그인 포함 | `get_group_invite_detail(code)`: 이름, 소개, 이미지, 멤버 수, 주최자 표시 이름과 사진. 이메일·사용자 id·초대 코드는 제외 |
 | 재발급 | 해당 주최자 | `regenerate_group_invite_code`, `regenerate_event_invite_code`. 이전 코드는 즉시 무효, 기존 멤버·참여자는 유지 |
 | 계좌 | 해당 정산의 대상자와 주최자 | `settlement_accounts` select 정책 |
 
-- 코드는 추측할 수 없는 난수(UUID v4 기반 약 122비트)로 만든다. 미리보기 함수는 일치하지 않는 코드에 "사용할 수 없는 링크"만 알려 준다 (존재 여부 구분 없음).
+- 모임과 이벤트 초대 코드는 같은 형식이다: `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` 중 8자리이며, 만든 8자리가 모임이나 이벤트에서 이미 쓰이면 10자리를 쓴다 (`private.generate_invite_code()`). 미리보기 함수는 일치하지 않는 코드에 "사용할 수 없는 링크"만 알려 준다 (존재 여부 구분 없음).
 - 일반 select grant에서 `invite_code` 컬럼을 제외했으므로, 직접 조회로는 어떤 역할도 코드를 읽을 수 없다. 관리자도 마찬가지다 (가정 8).
 - 계좌번호는 미송금 안내 문구에 넣지 않는다 (PRD). 앱 로그에도 남기지 않는다.
 
@@ -556,6 +556,27 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
   - 조회 함수의 페이지 크기는 기본 20, 상한 100이고 `p_limit` 1 미만은 1로, `p_offset` 음수는 0으로 보정한다.
   - `admin_get_dashboard()`는 단일 행(총 이벤트·총 사용자·새 이벤트의 값과 증감률, 진행 이벤트 수), `admin_get_stats()`는 월별 추이만 `jsonb`이고 나머지는 컬럼이다. 월 경계는 UTC다.
   - 권한 테스트에서 정지 계정이 본인 `settlement_items` 행을 읽는 결함을 발견해 7.3의 `settlement_items_select`에 활성 계정 조건을 더했다.
+- 적용 현황 (Task 015): 5.2의 모임 함수를 마이그레이션 2개(`create_group_functions`, `add_group_invite_check`)로 적용했다. 모두 `security definer`, `search_path` 빈 값이고 오류 코드는 `forbidden`, `invalid_input`, `invalid_code` 세 가지다.
+  - `create_group(p_name, p_description)`: 모임과 주최자 멤버를 한 번에 만들고 모임 id를 반환. 이름·소개는 앞뒤 공백을 지우고 길이를 검사(1~50자, 500자 이하). 초대 코드는 컬럼 기본값(난수)
+  - `join_group_by_code(p_code)`: 코드가 맞으면 가입하고 모임 id를 반환. 이미 멤버여도 오류 없이 같은 id를 반환. 코드가 없거나 틀리면 `invalid_code`
+  - `get_group_invite_code(p_group_id)`, `regenerate_group_invite_code(p_group_id)`: 주최자만. 재발급은 단일 update라 이전 코드가 즉시 무효이고 멤버는 유지
+  - `list_group_members(p_group_id)`: 같은 모임 멤버만. `user_id`, `display_name`, `is_owner`만 반환하고 이메일은 반환하지 않음
+  - `is_group_invite_code(p_code)`: 설계에 없던 함수. 초대 화면이 가입 버튼을 보여 줄지 정하려고 추가했고 true/false만 반환한다. 비로그인(`anon`)도 호출할 수 있다. 이벤트 초대 미리보기와 호출 제한 방식은 Task 017에서 `get_invite_preview`와 함께 결정한다
+  - 이 함수들은 `authenticated`가 실행할 수 있는 `security definer`라 보안 권고(0029)에 경고로 나타난다. 의도한 것이며 함수 안에서 호출자를 검사한다.
+- 적용 현황 (Task 015 후속): `short_invite_code_and_delete_group`. 모임 초대 코드의 기본값과 재발급은 `private.generate_invite_code()`(`23456789ABCDEFGHJKLMNPQRSTUVWXYZ` 중 8자리)를 쓴다. 3절의 `replace(gen_random_uuid()::text, '-', '')` 초안은 이벤트에만 남아 있다. `delete_group(p_group_id)`는 주최자만 호출하며 이벤트가 있으면 `group_has_events`로 거부하고, 멤버 행은 cascade로 지운다. 모임 이름·소개 수정은 함수 없이 `groups_update` 정책과 컬럼 grant를 쓴다.
+- 적용 현황 (Task 015 후속 2): 로그인 사용자용 `get_group_invite_detail`을 추가했다가(`add_group_invite_detail`), 초대 화면은 누구에게나 모임 정보를 보여 주지 않기로 해 삭제했다(`drop_group_invite_detail`). 현재 초대 화면이 쓰는 함수는 `is_group_invite_code`와 `join_group_by_code`뿐이다.
+- 적용 현황 (Task 015 후속 3): 함수 변경 없음. `join_group_by_code`를 초대 화면의 버튼에 더해 초대에서 온 로그인 제출과 메일 확인 직후에도 호출한다. 주소를 여는 것만으로는 가입되지 않는다
+- 적용 현황 (Task 015 후속 4): `add_public_group_invite_detail`. 모임 정보를 로그인 전에도 보여 주기로 해(기존 가정 1 변경) `get_group_invite_detail`을 `anon`, `authenticated`에 열었다. 틀린 코드는 0행이다. 링크가 퍼지면 코드를 재발급해 차단한다
+- 적용 현황 (Task 016): `create_event_functions`. `create_event`, `update_event`, `cancel_event`를 추가했고 `authenticated`만 실행한다. `events`의 `title`, `starts_at`, `location`, `description` 직접 update 권한을 회수해 6절의 직접 수정 대신 함수를 쓴다(`image_url`만 유지). 오류 코드는 `forbidden`, `invalid_input`, `starts_in_past`, `capacity_below_attending`, `already_cancelled`, `not_cancellable`이다. 과거 일시 생성·변경, 취소된 이벤트 수정, 시작한 이벤트 취소를 거부한다
+- 적용 현황 (Task 017): `add_event_invite_functions`로 `get_invite_preview`(`anon`, `authenticated`), `join_event_by_code`, `get_event_invite_code`, `regenerate_event_invite_code`(`authenticated`)를 추가했다. `join_event_by_code`는 주최자와 모임 멤버에게는 응답 행을 만들지 않고, 취소·지난 이벤트도 참여를 허용한다. 이어서 `drop_group_invite_check`로 `is_group_invite_code`를 삭제했다. 위의 Task 015 항목에 적힌 `is_group_invite_code`는 더 이상 없다.
+- 적용 현황 (Task 018·019): `add_event_response_functions`로 `set_event_response`, `list_event_attendance`를, `add_notice_functions`로 `notices_content_not_blank` 제약과 `list_event_notices`를 추가했다(모두 `authenticated`만 실행). 7.4절 골격과 달리 좌석·차량 해제는 넣지 않았고(Task 021), 볼 수 없는 이벤트는 `event_not_found`, 비로그인·정지 계정의 응답 저장은 `forbidden`이다.
+- 적용 현황 (Task 019 후속): `allow_notice_update_delete`로 `notices`의 `content` 수정과 행 삭제를 허용했다. `notices_update`, `notices_delete` 정책은 `private.is_event_host`로 주최자만 통과시킨다. 취소된 이벤트에서도 허용한다.
+- 적용 현황 (Task 022): `add_save_settlement_function`으로 `save_settlement(event_id, settlement_id, title, total, bank, account_number, holder, targets)`(`authenticated`만 실행)와 `private.check_settlement_targets`를 추가했다. `settlement_id`가 null이면 생성, 아니면 수정이다. 주최자만 호출할 수 있고 취소된 이벤트도 허용한다. 수정으로 금액이 바뀐 대상만 `unpaid`로 되돌린다. 조회 함수는 두지 않고 기존 select 정책을 쓴다. 오류 코드는 `forbidden`, `event_not_found`, `settlement_not_found`, `invalid_title`, `invalid_total`, `invalid_account`, `no_target`, `invalid_target`, `over_total`이다.
+- 적용 현황 (Task 023): `add_set_remittance_status_function`으로 `set_remittance_status(settlement_id, user_id, status, amount)`(`authenticated`만 실행)를 추가했다. 허용 전환은 대상자 본인의 `unpaid`→`sent`, 주최자의 `sent`→`confirmed`와 `sent`·`confirmed`→`unpaid`뿐이다. `amount`가 현재 금액과 다르면 거부한다. 취소된 이벤트도 허용한다. 오류 코드는 `forbidden`, `invalid_status`, `item_not_found`, `amount_changed`, `invalid_transition`이다.
+- 적용 현황 (Task 017 후속): `unify_invite_code_format`. 이벤트 초대 코드의 기본값과 재발급도 `private.generate_invite_code()`를 쓰고, 기존 이벤트 코드는 새 형식으로 바꿨다(이전 이벤트 링크 무효, 참여자 유지). 난수 생성은 `private.random_invite_code(p_length)`로 분리했다. 코드 모양으로는 종류를 알 수 없어 앱은 `get_invite_preview`의 `kind`로 판별한다. 3절과 7.1의 `replace(gen_random_uuid()::text, '-', '')` 초안은 더 이상 쓰지 않는다.
+- 적용 현황 (Task 026): `add_display_name_checks`로 `profiles_full_name_not_blank` 제약과 `profiles_keep_display_name` 트리거(`private.reject_display_name_removal`)를 추가했다. 공백만 있는 이름은 거부하고, 있던 이름을 `null`로 비우는 update는 `display_name_required`로 거부한다. 이름 없는 가입의 `null` insert는 허용한다. 저장은 함수 없이 `profiles_update_own` 정책과 컬럼 grant를 쓴다.
+- 적용 현황 (Task 025): `revoke_image_column_update`로 `groups.image_url`, `events.image_url`, `profiles.avatar_url`의 `authenticated` 직접 update 권한을 회수했다(위 6절 표와 7.3절 초안의 해당 컬럼은 더 이상 수정할 수 없다). 업로드 기능이 없어 앱에는 쓰는 곳이 없다. 앱은 읽을 때도 `lib/data/image-url.ts`로 저장소 공개 경로만 통과시킨다. 내 홈 조회는 새 함수 없이 RLS와 컬럼 grant를 쓴다.
+- 적용 현황 (Task 027A): `add_is_current_user_admin`으로 `is_current_user_admin()`(`authenticated`만 실행)을 추가했다. 호출자 본인의 관리자 여부만 boolean으로 돌려주며 앱이 메뉴를 그릴 때 쓴다. 데이터 차단은 각 관리자 함수의 `private.is_admin()`이 맡는다.
 
 ### 7.1 테이블과 제약
 
@@ -1052,13 +1073,13 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 - 위 SQL은 이 문서에서 실행하지 않았다. Task 012에서 적용 전 문법과 정책을 확인하고, 적용은 사용자 승인 후에 한다.
 - 적용 뒤 `get_advisors`로 보안 권고를 확인하고, `database.types.ts`를 도구로 다시 생성한다.
-- 미리보기 함수는 `anon`에 열리므로 대량 대입 시도를 막는 방법(호출 제한)을 Task 017 전에 정한다.
+- 미리보기 함수는 `anon`에 열리지만 호출 제한은 두지 않기로 했다 (Task 017). 초대 코드는 모임·이벤트 모두 8자리(약 40비트)라 모임과 이벤트가 많아지면 대입될 여지가 있다. 이벤트 코드를 맞힌 로그인 사용자는 그 이벤트에 참여해 장소·설명 등을 볼 수 있으므로, 운영 전에 제한 방식을 다시 검토한다.
 
 ## 8. PRD 가정 대응
 
 | 번호 | 가정 | DB에서 반영하는 방법 | 관련 Task |
 |------|------|----------------------|-----------|
-| 1 | 비로그인 모임 초대는 초대 안내만 표시 | `get_invite_preview`가 모임은 유효 여부만 반환 | 007, 017 |
+| 1 | 비로그인 모임 초대도 모임 정보를 표시 (2026-12-28 변경) | `get_invite_preview`는 종류만, `get_group_invite_detail`이 모임 정보를 반환 | 007, 017 |
 | 2 | 이벤트 링크 참여는 모임에 자동 가입하지 않음 | `join_event_by_code`가 `group_members`를 건드리지 않음. 모임 비멤버는 `groups` 조회 불가 | 017 |
 | 3 | 정원은 현재 참석 인원보다 줄일 수 없음 | `update_event`가 이벤트 행을 잠근 뒤 `attending` 수와 비교 | 016, 018 |
 | 4 | 취소된 이벤트는 응답·카풀 불가, 정산은 허용 | 응답·카풀 RPC가 `cancelled`에서 거부. 정산 함수는 상태를 검사하지 않음 | 018, 020, 023, 025 |
@@ -1086,7 +1107,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 | 11 | 취소된 이벤트의 초대 링크 | 링크 유지, 참여 후 이벤트 상세에서 취소 표시 | 링크를 사용할 수 없게 함 | Task 017 전 |
 | 12 | `unanswered` 응답 행 저장 | 참여 기록으로 저장(3.5절) | 참여 기록 전용 테이블 추가 | Task 012 전 |
 | 13 | 차량 해제 시 카풀비 정산 | `carpool_id`를 null로 두고 정산 유지(5.4절) | 정산이 있는 차량은 취소 거부 | Task 020 전 |
-| 14 | 공지 수정·삭제 | 허용하지 않음(PRD에 없음) | 주최자 수정·삭제 허용 | Task 019 전 |
+| 14 | 공지 수정·삭제 | 주최자 수정·삭제 허용 (2026-12-29 변경, PRD에는 없음) | 허용하지 않음 | 확정 |
 | 15 | 정산 삭제 | 허용하지 않음(PRD에 없음). 잘못 만든 정산은 수정으로 처리 | 주최자 삭제 허용 | Task 022 전 |
 | 16 | 관리자 저장 방식 | 별도 `admins` 테이블 (사용자 선택, 추천안은 `profiles.role` 컬럼이었음) | `profiles.role` 컬럼 | Task 012A |
 | 17 | 정지 계정 차단 | `profiles.status` 기준으로 DB가 거부하고 서버 요청 때 검사 (Auth 차단 미사용) | Supabase Auth 사용자 차단, 비밀번호 로그인 훅 | Task 012A |
@@ -1179,6 +1200,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 | `admin_get_stats()` | 없음 | 월별 추이, 단계별 수, 모임 수, 미송금 수 | 건수만 반환 |
 | `admin_cancel_event(p_event_id)` | 이벤트 ID | 없음 | 쓰기 1 |
 | `admin_set_user_status(p_user_id, p_status)` | 사용자 ID, `active` 또는 `suspended` | 없음 | 쓰기 2 |
+| `admin_restore_event(p_event_id)` | 이벤트 ID | 없음 | 쓰기 3 (Task 027B 후속) |
 
 계산 규칙 (앱의 더미 구현과 같게 맞춘다)
 
@@ -1190,7 +1212,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 ### 10.6 관리자 쓰기 거부 규칙
 
-관리자 쓰기는 이벤트 취소와 이용 정지·해제 두 가지뿐이다. 그 외 데이터 수정은 허용하지 않는다.
+관리자 쓰기는 이벤트 취소·복구와 이용 정지·해제뿐이다. 그 외 데이터 수정은 허용하지 않는다.
 
 `admin_cancel_event`
 
@@ -1203,6 +1225,17 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 - 효과: `events.status`를 `cancelled`로 바꾼다. 응답·카풀 변경 불가와 정산 계속 처리 가능 규칙은 주최자 취소와 같다 (가정 4).
 - 주최자에게는 이벤트 상세의 "취소됨" 표시로 드러난다. 알림은 MVP에서 제외한다.
+
+`admin_restore_event`
+
+| 거부 조건 | 오류 코드 |
+|-----------|-----------|
+| 호출자가 관리자가 아님 | `forbidden` |
+| 이벤트가 없음 | `event_not_found` |
+| 취소 상태가 아님 | `not_cancelled` |
+| 시작 시각이 지남 | `not_restorable` |
+
+- 효과: `events.status`를 `scheduled`로 되돌린다. 취소 때 지우지 않은 응답·카풀·정산은 그대로 다시 쓴다. 주최자가 취소한 이벤트도 복구할 수 있다(취소 주체는 저장하지 않는다).
 
 `admin_set_user_status`
 
@@ -1232,6 +1265,8 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 - 이미 발급된 로그인 토큰은 만료 전까지 유효하지만, DB 검사가 있어 정지 직후에도 쓰기와 읽기가 막힌다.
 - 요청마다 조회하는 부담은 측정한 뒤 적용 범위를 정한다 (Task 012A 이후).
+- 적용 현황 (Task 027B): 앱 서버 검사는 `proxy`의 `GET` 요청에만 둔다. Server Action(`POST`)은 리다이렉트하면 응답이 깨지고 쓰기는 DB가 거부하기 때문이다. 상태 조회에 실패하면 통과시킨다. 조회 부담은 아직 측정하지 않았다.
+- 적용 현황 (Task 027B 후속): 열어 둔 화면은 브라우저에서 클릭·폼 제출 때 본인 `profiles.status`를 확인하고, 정지면 로그아웃 후 정지 안내 로그인 화면으로 보낸다(`lib/hooks/use-suspended-guard.ts`). 화면 처리일 뿐이며 차단은 DB가 맡는다.
 
 ### 10.8 권한 상승 차단
 

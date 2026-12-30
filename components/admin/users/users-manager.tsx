@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 
-import { AdminDialog } from '@/components/admin/admin-dialog'
+import { ModalDialog } from '@/components/modal-dialog'
+import { ActionNotice } from '@/components/admin/action-notice'
 import { UserDetail } from '@/components/admin/users/user-detail'
 import { UserFilters } from '@/components/admin/users/user-filters'
 import { UserTable } from '@/components/admin/users/user-table'
@@ -34,13 +35,15 @@ function UserDialogs({ manager }: { manager: UserManager }) {
   const copy = toggleCopy(manager.resumeMode)
   return (
     <>
-      <AdminDialog
+      <ModalDialog
+        closeLabel={ADMIN_MESSAGES.CLOSE}
+        closeContent={ADMIN_MESSAGES.CLOSE}
         open={manager.detail !== null}
         title={ADMIN_MESSAGES.DETAIL}
         onClose={manager.closeDetail}
       >
         {manager.detail && <UserDetail row={manager.detail} />}
-      </AdminDialog>
+      </ModalDialog>
       <ConfirmDialog
         open={manager.toggleTarget !== null}
         onOpenChange={(open) => {
@@ -73,15 +76,12 @@ export function UsersManager({ rows }: { rows: AdminUserRow[] }) {
         onQuery={setQuery}
         onStatus={setStatus}
       />
-      {manager.notice && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {manager.notice}
-        </p>
-      )}
+      <ActionNotice message={manager.notice} />
       <UserTable
         rows={visible}
         onDetail={manager.openDetail}
         onToggle={manager.askToggle}
+        isPending={manager.isPending}
       />
       <UserDialogs manager={manager} />
     </div>

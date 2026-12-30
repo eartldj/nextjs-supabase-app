@@ -1,7 +1,5 @@
 'use client'
 
-import { useState } from 'react'
-
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
@@ -10,11 +8,15 @@ import {
   type RemittanceStatus,
 } from '@/lib/constants/status'
 import { formatWon } from '@/lib/format-money'
+import { useRemittanceStatus } from '@/lib/hooks/use-remittance-status'
 
 type SettlementItemRowProps = {
+  eventId: string
+  settlementId: string
+  userId: string
   name: string
   amount: number
-  initialStatus: RemittanceStatus
+  status: RemittanceStatus
   isMine: boolean
   isOwner: boolean
 }
@@ -25,7 +27,7 @@ type RemittanceAction = {
   variant: 'default' | 'outline'
 }
 
-// 어떤 상태에서 어떤 버튼이 보이는지 한 표로 정한다 (Task 023 규칙).
+// 어떤 상태에서 어떤 버튼이 보이는지 한 표로 정한다 (DB 함수의 전환 규칙과 같다).
 function availableActions(
   status: RemittanceStatus,
   isMine: boolean,
@@ -78,9 +80,11 @@ function RemittanceHeader({
 
 function RemittanceButtons({
   actions,
+  disabled,
   onPick,
 }: {
   actions: RemittanceAction[]
+  disabled: boolean
   onPick: (next: RemittanceStatus) => void
 }) {
   return (
@@ -91,6 +95,7 @@ function RemittanceButtons({
           type="button"
           size="sm"
           variant={action.variant}
+          disabled={disabled}
           onClick={() => onPick(action.next)}
         >
           {action.label}
@@ -100,27 +105,22 @@ function RemittanceButtons({
   )
 }
 
-// 저장 연결은 Task 023에서 하며, 지금은 화면 상태만 바뀐다.
 export function SettlementItemRow({
   name,
-  amount,
-  initialStatus,
+  status,
   isMine,
   isOwner,
+  ...target
 }: SettlementItemRowProps) {
-  const [status, setStatus] = useState<RemittanceStatus>(initialStatus)
-  const [message, setMessage] = useState<string | null>(null)
-  const pick = (next: RemittanceStatus) => {
-    setStatus(next)
-    setMessage(EVENT_MESSAGES.SETTLEMENT_STATUS_PENDING)
-  }
+  const { message, isPending, change } = useRemittanceStatus(target)
 
   return (
     <li className="flex flex-col gap-2 border-b py-2 last:border-b-0">
-      <RemittanceHeader name={name} amount={amount} status={status} />
+      <RemittanceHeader name={name} amount={target.amount} status={status} />
       <RemittanceButtons
         actions={availableActions(status, isMine, isOwner)}
-        onPick={pick}
+        disabled={isPending}
+        onPick={change}
       />
       {message && (
         <p role="status" className="text-xs text-muted-foreground">

@@ -1,9 +1,5 @@
 // 더미 시드에서 화면용 반환값을 조립한다. 권한 검사는 호출하는 쪽(repository)이 끝낸 뒤에 부른다.
-import {
-  EVENT_STATUS,
-  REMITTANCE_STATUS,
-  RESPONSE_STATUS,
-} from '@/lib/constants/status'
+import { REMITTANCE_STATUS, RESPONSE_STATUS } from '@/lib/constants/status'
 import type {
   Event,
   Group,
@@ -34,6 +30,7 @@ import type {
 import {
   canManageEvent,
   displayNameOf,
+  findAccount,
   groupNameOf,
   isGroupMember,
   participantIds,
@@ -60,25 +57,11 @@ export function buildHomeEvents(
     }))
 }
 
-// 예정된 이벤트 중 응답이 없는 것만 할 일이 된다. 취소된 이벤트는 제외한다 (Task 025)
-export function buildRespondTodos(items: HomeEventItem[]): HomeTodo[] {
-  return items
-    .filter(
-      (item) =>
-        item.event.status === EVENT_STATUS.SCHEDULED &&
-        item.myStatus === RESPONSE_STATUS.UNANSWERED,
-    )
-    .map((item) => ({
-      kind: 'respond',
-      eventId: item.event.id,
-      eventTitle: item.event.title,
-      startsAt: item.event.starts_at,
-    }))
-}
-
 // 미송금 정산은 이벤트가 취소되어도 할 일에 남긴다 (Task 025, PRD 가정 4)
 export function buildRemitTodos(seed: DummySeed, viewerId: string): HomeTodo[] {
-  return seed.settlementItems
+  // 최근 정산이 먼저다. 시드는 만든 순서라 뒤집는다
+  return [...seed.settlementItems]
+    .reverse()
     .filter(
       (item) =>
         item.user_id === viewerId && item.status === REMITTANCE_STATUS.UNPAID,
@@ -106,6 +89,7 @@ export function buildGroupSummaries(
 ): GroupSummary[] {
   return seed.groups
     .filter((group) => isGroupMember(seed, group.id, viewerId))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((group) => ({
       id: group.id,
       name: group.name,
@@ -122,9 +106,12 @@ export function buildGroupDetail(
   now: Date,
 ): GroupDetail {
   const groupEvents = seed.events.filter((event) => event.group_id === group.id)
+  const { invite_code: inviteCode, ...publicGroup } = group
+  const isOwner = group.owner_id === viewerId
   return {
-    group,
-    isOwner: group.owner_id === viewerId,
+    group: publicGroup,
+    isOwner,
+    inviteCode: isOwner ? inviteCode : null,
     members: seed.groupMembers
       .filter((member) => member.group_id === group.id)
       .map((member) => ({
@@ -148,10 +135,13 @@ export function buildEventDetail(
 ): EventDetail {
   const responses = responsesOf(seed, event.id)
   const attendingCount = countAttending(responses)
+  const { invite_code: inviteCode, ...publicEvent } = event
+  const canManage = canManageEvent(event, viewerId)
   return {
-    event,
+    event: publicEvent,
     groupName: groupNameOf(seed, event.group_id),
-    canManage: canManageEvent(event, viewerId),
+    canManage,
+    inviteCode: canManage ? inviteCode : null,
     myStatus:
       viewerId === null
         ? RESPONSE_STATUS.UNANSWERED
@@ -262,6 +252,21 @@ export function buildSettlementViews(
     })
 }
 
+function toGroupInvite(seed: DummySeed, group: Group): InvitePreview {
+  return {
+    kind: 'group',
+    detail: {
+      name: group.name,
+      description: group.description,
+      imageUrl: group.image_url,
+      memberCount: seed.groupMembers.filter((m) => m.group_id === group.id)
+        .length,
+      hostName: displayNameOf(seed, group.owner_id),
+      hostAvatarUrl: findAccount(seed, group.owner_id)?.avatar_url ?? null,
+    },
+  }
+}
+
 export function buildInvitePreview(
   seed: DummySeed,
   inviteCode: string,
@@ -272,13 +277,12 @@ export function buildInvitePreview(
   if (event) {
     return {
       kind: 'event',
-      eventId: event.id,
       title: event.title,
       startsAt: event.starts_at,
     }
   }
-  const isGroupCode = seed.groups.some(
-    (group) => group.invite_code === inviteCode,
+  const group = seed.groups.find(
+    (candidate) => candidate.invite_code === inviteCode,
   )
-  return isGroupCode ? { kind: 'group' } : null
+  return group ? toGroupInvite(seed, group) : null
 }

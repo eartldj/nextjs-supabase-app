@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 
-import { AdminDialog } from '@/components/admin/admin-dialog'
+import { ModalDialog } from '@/components/modal-dialog'
+import { ActionNotice } from '@/components/admin/action-notice'
 import { EventDetail } from '@/components/admin/events/event-detail'
 import { EventFilters } from '@/components/admin/events/event-filters'
 import { EventTable } from '@/components/admin/events/event-table'
@@ -15,17 +16,34 @@ import { useEventManager } from '@/lib/hooks/use-event-manager'
 
 type EventManager = ReturnType<typeof useEventManager>
 
-// 상세 창과 취소 확인 창. 취소 확인 후에도 실제 저장은 DB 연결 단계에서 한다.
+function RestoreDialog({ manager }: { manager: EventManager }) {
+  return (
+    <ConfirmDialog
+      open={manager.restoreTarget !== null}
+      onOpenChange={(open) => {
+        if (!open) manager.dismissRestore()
+      }}
+      title={ADMIN_MESSAGES.RESTORE_EVENT_TITLE}
+      description={ADMIN_MESSAGES.RESTORE_EVENT_DESCRIPTION}
+      confirmLabel={ADMIN_MESSAGES.RESTORE_EVENT_CONFIRM}
+      onConfirm={manager.confirmRestore}
+    />
+  )
+}
+
+// 상세 창과 취소·복구 확인 창
 function EventDialogs({ manager }: { manager: EventManager }) {
   return (
     <>
-      <AdminDialog
+      <ModalDialog
+        closeLabel={ADMIN_MESSAGES.CLOSE}
+        closeContent={ADMIN_MESSAGES.CLOSE}
         open={manager.detail !== null}
         title={ADMIN_MESSAGES.DETAIL}
         onClose={manager.closeDetail}
       >
         {manager.detail && <EventDetail row={manager.detail} />}
-      </AdminDialog>
+      </ModalDialog>
       <ConfirmDialog
         open={manager.cancelTarget !== null}
         onOpenChange={(open) => {
@@ -37,6 +55,7 @@ function EventDialogs({ manager }: { manager: EventManager }) {
         destructive
         onConfirm={manager.confirmCancel}
       />
+      <RestoreDialog manager={manager} />
     </>
   )
 }
@@ -58,15 +77,13 @@ export function EventsManager({ rows }: { rows: AdminEventRow[] }) {
         onQuery={setQuery}
         onPhase={setPhase}
       />
-      {manager.notice && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {manager.notice}
-        </p>
-      )}
+      <ActionNotice message={manager.notice} />
       <EventTable
         rows={visible}
         onDetail={manager.openDetail}
         onCancel={manager.askCancel}
+        onRestore={manager.askRestore}
+        isPending={manager.isPending}
       />
       <EventDialogs manager={manager} />
     </div>

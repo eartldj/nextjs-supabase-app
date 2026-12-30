@@ -1,4 +1,5 @@
 import { AccessDenied } from '@/components/access-denied'
+import { ErrorState } from '@/components/error-state'
 import { GroupSection } from '@/components/home/group-section'
 import { HomeActionCard } from '@/components/home/home-action-card'
 import { TodoSection } from '@/components/home/todo-section'
@@ -25,7 +26,8 @@ function HomeIntro() {
 export async function HomeContent() {
   const { viewerId, repository } = await getRequestContext()
   const data = await repository.getHomeData(viewerId)
-  if (!data) return <AccessDenied />
+  // 로그인한 사용자의 null은 조회 실패다. 빈 목록이나 접근 불가로 보이지 않게 한다
+  if (!data) return viewerId ? <ErrorState /> : <AccessDenied />
 
   return (
     <div className="flex flex-col gap-6">

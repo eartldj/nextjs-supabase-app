@@ -1,4 +1,5 @@
 // 개발용 더미 전환 설정. 운영 빌드에서는 isDevDummyEnabled()가 false라서 쿠키를 읽지 않는다.
+// 개발에서도 더미 역할을 직접 고르지 않으면 실제 세션과 DB를 쓴다 (쓰기는 항상 실제 DB라서 읽기도 맞춘다).
 import { DUMMY_ID } from './seed'
 
 export const DUMMY_VIEWER = {
@@ -6,6 +7,8 @@ export const DUMMY_VIEWER = {
   ATTENDEE: 'attendee',
   GUEST: 'guest',
   ADMIN: 'admin',
+  // 더미 대신 실제 로그인 세션과 DB를 쓴다. 쿠키가 없을 때의 기본값이다
+  REAL: 'real',
 } as const
 
 export type DummyViewerKey = (typeof DUMMY_VIEWER)[keyof typeof DUMMY_VIEWER]
@@ -15,6 +18,7 @@ export const DUMMY_VIEWER_LABELS: Record<DummyViewerKey, string> = {
   [DUMMY_VIEWER.ATTENDEE]: '참여자',
   [DUMMY_VIEWER.GUEST]: '미가입자',
   [DUMMY_VIEWER.ADMIN]: '관리자',
+  [DUMMY_VIEWER.REAL]: '실제 로그인',
 }
 
 // 미가입자는 로그인한 사용자가 없으므로 null
@@ -23,6 +27,7 @@ export const DUMMY_VIEWER_ID: Record<DummyViewerKey, string | null> = {
   [DUMMY_VIEWER.ATTENDEE]: DUMMY_ID.USER_ATTENDEE,
   [DUMMY_VIEWER.GUEST]: null,
   [DUMMY_VIEWER.ADMIN]: DUMMY_ID.USER_ADMIN,
+  [DUMMY_VIEWER.REAL]: null,
 }
 
 export const DUMMY_SCENARIO = {
@@ -68,7 +73,7 @@ export function resolveViewerKey(value: string | undefined): DummyViewerKey {
   const known = Object.values(DUMMY_VIEWER) as string[]
   return value !== undefined && known.includes(value)
     ? (value as DummyViewerKey)
-    : DUMMY_VIEWER.HOST
+    : DUMMY_VIEWER.REAL
 }
 
 export function resolveScenarioKey(

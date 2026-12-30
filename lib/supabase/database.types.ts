@@ -540,8 +540,125 @@ export type Database = {
           status: string
         }[]
       }
+      admin_restore_event: { Args: { p_event_id: string }; Returns: undefined }
       admin_set_user_status: {
         Args: { p_status: string; p_user_id: string }
+        Returns: undefined
+      }
+      cancel_event: { Args: { p_event_id: string }; Returns: undefined }
+      create_event: {
+        Args: {
+          p_capacity: number
+          p_description: string
+          p_group_id: string
+          p_location: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: string
+      }
+      create_group: {
+        Args: { p_description: string; p_name: string }
+        Returns: string
+      }
+      delete_group: { Args: { p_group_id: string }; Returns: undefined }
+      get_event_invite_code: { Args: { p_event_id: string }; Returns: string }
+      get_group_invite_code: { Args: { p_group_id: string }; Returns: string }
+      get_group_invite_detail: {
+        Args: { p_code: string }
+        Returns: {
+          description: string
+          image_url: string
+          member_count: number
+          name: string
+          owner_avatar_url: string
+          owner_name: string
+        }[]
+      }
+      get_invite_preview: {
+        Args: { p_code: string }
+        Returns: {
+          kind: string
+          starts_at: string
+          title: string
+        }[]
+      }
+      is_current_user_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      join_event_by_code:{ Args: { p_code: string }; Returns: string }
+      join_group_by_code: { Args: { p_code: string }; Returns: string }
+      list_event_attendance: {
+        Args: { p_event_id: string }
+        Returns: {
+          display_name: string
+          status: string
+          user_id: string
+        }[]
+      }
+      list_event_notices: {
+        Args: { p_event_id: string }
+        Returns: {
+          author_id: string
+          author_name: string
+          content: string
+          created_at: string
+          event_id: string
+          id: string
+        }[]
+      }
+      list_group_members: {
+        Args: { p_group_id: string }
+        Returns: {
+          display_name: string
+          is_owner: boolean
+          user_id: string
+        }[]
+      }
+      regenerate_event_invite_code: {
+        Args: { p_event_id: string }
+        Returns: string
+      }
+      regenerate_group_invite_code: {
+        Args: { p_group_id: string }
+        Returns: string
+      }
+      save_settlement: {
+        Args: {
+          p_account_number: string
+          p_bank: string
+          p_event_id: string
+          p_holder: string
+          p_settlement_id: string
+          p_targets: Json
+          p_title: string
+          p_total: number
+        }
+        Returns: string
+      }
+      set_event_response: {
+        Args: { p_event_id: string; p_status: string }
+        Returns: undefined
+      }
+      set_remittance_status: {
+        Args: {
+          p_amount: number
+          p_settlement_id: string
+          p_status: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      update_event: {
+        Args: {
+          p_capacity: number
+          p_description: string
+          p_event_id: string
+          p_location: string
+          p_starts_at: string
+          p_title: string
+        }
         Returns: undefined
       }
     }

@@ -9,6 +9,7 @@ import { formatKoreanDate } from '@/lib/format-datetime'
 type RowHandlers = {
   onDetail: (row: AdminUserRow) => void
   onToggle: (row: AdminUserRow) => void
+  isPending: boolean
 }
 
 const HEAD_CELLS = [
@@ -26,13 +27,32 @@ function blockedReason(row: AdminUserRow): string | undefined {
   return undefined
 }
 
+function ToggleButton({
+  row,
+  onToggle,
+  isPending,
+}: { row: AdminUserRow } & Omit<RowHandlers, 'onDetail'>) {
+  const isSuspended = row.status === USER_STATUS.SUSPENDED
+  const reason = blockedReason(row)
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant={isSuspended ? 'outline' : 'destructive'}
+      disabled={reason !== undefined || isPending}
+      title={reason}
+      onClick={() => onToggle(row)}
+    >
+      {isSuspended ? ADMIN_MESSAGES.RESUME_USER : ADMIN_MESSAGES.SUSPEND_USER}
+    </Button>
+  )
+}
+
 function UserActions({
   row,
   onDetail,
-  onToggle,
+  ...handlers
 }: { row: AdminUserRow } & RowHandlers) {
-  const isSuspended = row.status === USER_STATUS.SUSPENDED
-  const reason = blockedReason(row)
   return (
     <div className="flex gap-2">
       <Button
@@ -43,16 +63,7 @@ function UserActions({
       >
         {ADMIN_MESSAGES.DETAIL}
       </Button>
-      <Button
-        type="button"
-        size="sm"
-        variant={isSuspended ? 'outline' : 'destructive'}
-        disabled={reason !== undefined}
-        title={reason}
-        onClick={() => onToggle(row)}
-      >
-        {isSuspended ? ADMIN_MESSAGES.RESUME_USER : ADMIN_MESSAGES.SUSPEND_USER}
-      </Button>
+      <ToggleButton row={row} {...handlers} />
     </div>
   )
 }

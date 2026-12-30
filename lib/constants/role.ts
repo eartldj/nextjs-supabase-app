@@ -1,4 +1,4 @@
-// 사용자 역할. DB의 역할 컬럼과 같은 값을 쓴다 (Task 004A 추천안: 사용자 역할 컬럼).
+// 사용자 역할. DB에는 역할 컬럼이 없고 admins 행 유무로 정한다 (docs/DATABASE.md 10.2절).
 export const USER_ROLE = {
   USER: 'user',
   ADMIN: 'admin',

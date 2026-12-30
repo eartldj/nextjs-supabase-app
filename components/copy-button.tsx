@@ -20,6 +20,8 @@ type CopyState = (typeof COPY_STATE)[keyof typeof COPY_STATE]
 export interface CopyButtonProps {
   text: string
   label?: string
+  // 아이콘만 보여 준다. label은 접근 이름으로 남는다
+  iconOnly?: boolean
 }
 
 function useClipboardCopy(text: string) {
@@ -77,15 +79,22 @@ function CopyFallback({ text }: { text: string }) {
 export function CopyButton({
   text,
   label = COPY_MESSAGES.LABEL,
+  iconOnly = false,
 }: CopyButtonProps) {
   const { copyState, copy } = useClipboardCopy(text)
   const isCopied = copyState === COPY_STATE.COPIED
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button type="button" variant="outline" onClick={() => void copy()}>
+      <Button
+        type="button"
+        variant="outline"
+        size={iconOnly ? 'icon' : 'default'}
+        aria-label={iconOnly ? label : undefined}
+        onClick={() => void copy()}
+      >
         {isCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-        <span aria-live="polite">
+        <span aria-live="polite" className={iconOnly ? 'sr-only' : undefined}>
           {isCopied ? COPY_MESSAGES.COPIED : label}
         </span>
       </Button>

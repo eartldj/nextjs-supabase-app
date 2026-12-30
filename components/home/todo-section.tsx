@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { PagedList } from '@/components/home/paged-list'
 import { Card, CardContent } from '@/components/ui/card'
 import { HOME_MESSAGES } from '@/lib/constants/home-messages'
 import { buildEventPath, buildEventTabPath } from '@/lib/constants/routes'
@@ -65,13 +66,14 @@ export function TodoSection({ todos }: { todos: HomeTodo[] }) {
           </CardContent>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {todos.map((todo) => (
+        <PagedList
+          label={HOME_MESSAGES.TODO_TITLE}
+          items={todos.map((todo) => (
             <li key={todoKey(todo)}>
               <TodoItem todo={todo} />
             </li>
           ))}
-        </ul>
+        />
       )}
     </section>
   )

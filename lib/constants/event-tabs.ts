@@ -13,11 +13,15 @@ export const DEFAULT_EVENT_TAB: EventTabKey = EVENT_TAB_KEYS.NOTICES
 export const EVENT_TABS: readonly { key: EventTabKey; label: string }[] = [
   { key: EVENT_TAB_KEYS.NOTICES, label: '공지' },
   { key: EVENT_TAB_KEYS.ATTENDANCE, label: '참석' },
-  { key: EVENT_TAB_KEYS.CARPOOL, label: '카풀' },
+  // 카풀 기능(Task 020·021·024) 보류로 숨김. 보류를 풀면 주석을 해제한다
+  // { key: EVENT_TAB_KEYS.CARPOOL, label: '카풀' },
   { key: EVENT_TAB_KEYS.SETTLEMENT, label: '정산' },
 ]
 
-const EVENT_TAB_KEY_VALUES: readonly string[] = Object.values(EVENT_TAB_KEYS)
+// 숨긴 탭은 주소로 직접 들어와도 열리지 않도록 표시 중인 탭만 허용한다
+const EVENT_TAB_KEY_VALUES: readonly string[] = EVENT_TABS.map(
+  (item) => item.key,
+)
 
 // ?tab= 값을 허용 목록으로 검증한다. 허용되지 않은 값은 기본 탭으로 대체한다.
 export function resolveEventTab(

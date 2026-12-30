@@ -1,4 +1,4 @@
-import { AccessDenied } from '@/components/access-denied'
+import { AdminAccessDenied } from '@/components/admin/admin-access-denied'
 import { MetricCard } from '@/components/admin/metric-card'
 import { RecentEventsCard } from '@/components/admin/dashboard/recent-events-card'
 import { RecentUsersCard } from '@/components/admin/dashboard/recent-users-card'
@@ -54,7 +54,7 @@ function MetricGrid({ cards }: { cards: AdminCards }) {
 export async function DashboardContent() {
   const { viewerId, repository } = await getRequestContext()
   const data = await repository.getAdminDashboard(viewerId)
-  if (!data) return <AccessDenied />
+  if (!data) return <AdminAccessDenied />
 
   return (
     <div className="flex flex-col gap-6">

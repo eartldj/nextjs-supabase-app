@@ -24,3 +24,9 @@ export const CONFIRM_DIALOG_MESSAGES = {
   CONFIRM: '확인',
   CANCEL: '취소',
 } as const
+
+export const PAGINATION_MESSAGES = {
+  PREV: '이전',
+  NEXT: '다음',
+  NAV_SUFFIX: '페이지 이동',
+} as const

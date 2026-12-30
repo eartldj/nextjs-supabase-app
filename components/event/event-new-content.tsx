@@ -33,6 +33,7 @@ export async function EventNewContent({ groupId }: EventNewContentProps) {
         initial={EMPTY_EVENT_INPUT}
         submitLabel={EVENT_MESSAGES.FORM_SUBMIT_NEW}
         groupLabel={groupLabel}
+        target={{ mode: 'create', groupId: id ?? null }}
       />
     </div>
   )

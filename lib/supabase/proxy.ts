@@ -1,78 +1,79 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { PUBLIC_PATH_PREFIXES } from '../constants/routes'
+import { signOutIfSuspended } from '../auth/suspended'
+import {
+  AUTH_LOGIN_PATH,
+  LOGIN_REASON_PARAM,
+  LOGIN_REASON_SUSPENDED,
+  PUBLIC_PATH_PREFIXES,
+} from '../constants/routes'
 import { hasEnvVars } from '../utils'
+import type { Database } from './database.types'
 
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
-  })
-
-  // If the env vars are not set, skip proxy check. You can remove this
-  // once you setup the project.
-  if (!hasEnvVars) {
-    return supabaseResponse
-  }
-
-  // With Fluid compute, don't put this client in a global environment
-  // variable. Always create a new one on each request.
-  const supabase = createServerClient(
+// 세션 갱신으로 쿠키가 바뀌면 응답을 새로 만들므로, 최신 응답은 getResponse로 꺼낸다.
+// With Fluid compute, don't put this client in a global environment
+// variable. Always create a new one on each request.
+function createProxyClient(request: NextRequest) {
+  let response = NextResponse.next({ request })
+  const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
+        getAll: () => request.cookies.getAll(),
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           )
-          supabaseResponse = NextResponse.next({
-            request,
-          })
+          response = NextResponse.next({ request })
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options),
+            response.cookies.set(name, value, options),
           )
         },
       },
     },
   )
+  return { supabase, getResponse: () => response }
+}
 
-  // Do not run code between createServerClient and
-  // supabase.auth.getClaims(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
+// 공개 경로 목록은 lib/constants/routes.ts에서 관리한다. 새 공개 페이지를 추가하면 그 목록을 고친다.
+function isPublicPath(pathname: string): boolean {
+  return (
+    pathname === '/' ||
+    PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  )
+}
 
-  // IMPORTANT: If you remove getClaims() and you use server-side rendering
-  // with the Supabase client, your users may be randomly logged out.
+// 새 응답을 만들 때는 갱신된 쿠키를 옮겨야 브라우저와 서버의 세션이 어긋나지 않는다
+function redirectToLogin(
+  request: NextRequest,
+  from: NextResponse,
+  reason?: string,
+): NextResponse {
+  const url = request.nextUrl.clone()
+  url.pathname = AUTH_LOGIN_PATH
+  if (reason) url.searchParams.set(LOGIN_REASON_PARAM, reason)
+  const redirect = NextResponse.redirect(url)
+  from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+  return redirect
+}
+
+export async function updateSession(request: NextRequest) {
+  // If the env vars are not set, skip proxy check.
+  if (!hasEnvVars) return NextResponse.next({ request })
+  const { supabase, getResponse } = createProxyClient(request)
+
+  // Do not run code between createServerClient and supabase.auth.getClaims().
+  // If you remove getClaims(), users may be randomly logged out.
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
 
-  // 공개 경로 목록은 lib/constants/routes.ts에서 관리한다. 새 공개 페이지를 추가하면 그 목록을 고친다.
-  const { pathname } = request.nextUrl
-  const isPublicPath =
-    pathname === '/' ||
-    PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
-
-  if (!isPublicPath && !user) {
-    // no user, potentially respond by redirecting the user to the login page
-    const url = request.nextUrl.clone()
-    url.pathname = '/auth/login'
-    return NextResponse.redirect(url)
+  if (user && (await signOutIfSuspended(supabase, request, user.sub))) {
+    return redirectToLogin(request, getResponse(), LOGIN_REASON_SUSPENDED)
   }
-
-  // IMPORTANT: You *must* return the supabaseResponse object as it is.
-  // If you're creating a new response object with NextResponse.next() make sure to:
-  // 1. Pass the request in it, like so:
-  //    const myNewResponse = NextResponse.next({ request })
-  // 2. Copy over the cookies, like so:
-  //    myNewResponse.cookies.setAll(supabaseResponse.cookies.getAll())
-  // 3. Change the myNewResponse object to fit your needs, but avoid changing
-  //    the cookies!
-  // 4. Finally:
-  //    return myNewResponse
-  // If this is not done, you may be causing the browser and server to go out
-  // of sync and terminate the user's session prematurely!
-
-  return supabaseResponse
+  if (!user && !isPublicPath(request.nextUrl.pathname)) {
+    return redirectToLogin(request, getResponse())
+  }
+  // 응답을 그대로 돌려줘야 갱신된 쿠키가 브라우저에 전달된다
+  return getResponse()
 }

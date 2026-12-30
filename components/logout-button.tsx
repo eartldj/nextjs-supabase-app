@@ -1,11 +1,11 @@
 'use client'
 
-import type { ComponentProps, ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 
-import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
-
-const DEFAULT_LABEL = '로그아웃'
+import { LANDING_PATH } from '@/lib/constants/routes'
+import { SETTINGS_MESSAGES } from '@/lib/constants/settings-messages'
+import { createClient } from '@/lib/supabase/client'
 
 type LogoutButtonProps = Pick<
   ComponentProps<typeof Button>,
@@ -15,29 +15,53 @@ type LogoutButtonProps = Pick<
   children?: ReactNode
 }
 
+function useLogout() {
+  const [isPending, setIsPending] = useState(false)
+  const [hasFailed, setHasFailed] = useState(false)
+
+  const logout = async () => {
+    setIsPending(true)
+    setHasFailed(false)
+    const { error } = await createClient().auth.signOut()
+    // 서버가 세션을 폐기하지 못하면 로그인 상태가 남으므로 이동하지 않는다
+    if (error) {
+      console.error(SETTINGS_MESSAGES.LOGOUT_FAILED, error)
+      setHasFailed(true)
+      setIsPending(false)
+      return
+    }
+    // 이전 사용자의 화면이 남지 않도록 전체 새로고침으로 이동한다.
+    // 클라이언트 이동과 refresh를 함께 쓰면 RSC 요청이 404가 된다.
+    window.location.assign(LANDING_PATH)
+  }
+
+  return { isPending, hasFailed, logout }
+}
+
 export function LogoutButton({
   size = 'sm',
   variant = 'outline',
   className,
   children,
 }: LogoutButtonProps) {
-  const logout = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    // 헤더의 인증 상태는 서버 컴포넌트에서 읽으므로 전체 이동으로 다시 그린다.
-    // 클라이언트 이동과 refresh를 함께 쓰면 RSC 요청이 404가 된다.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 세션 종료 후 전체 새로고침이 필요하다
-    window.location.assign('/auth/login')
-  }
+  const { isPending, hasFailed, logout } = useLogout()
 
   return (
-    <Button
-      size={size}
-      variant={variant}
-      className={className}
-      onClick={logout}
-    >
-      {children ?? DEFAULT_LABEL}
-    </Button>
+    <>
+      <Button
+        size={size}
+        variant={variant}
+        className={className}
+        disabled={isPending}
+        onClick={logout}
+      >
+        {children ?? SETTINGS_MESSAGES.LOGOUT}
+      </Button>
+      {hasFailed && (
+        <p role="alert" className="text-sm text-red-500">
+          {SETTINGS_MESSAGES.LOGOUT_FAILED}
+        </p>
+      )}
+    </>
   )
 }
