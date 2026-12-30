@@ -27,6 +27,7 @@ import {
 import { clearGoneSession } from '@/lib/auth/clear-gone-session'
 import { toSafeNextPath } from '@/lib/auth/next-path'
 import { resolveInviteDestination } from '@/lib/invite/join-invite'
+import { toLogReason } from '@/lib/supabase/to-log-reason'
 import { createClient } from '@/lib/supabase/server'
 import { createSignedInClient } from '@/lib/supabase/signed-in-client'
 import {
@@ -68,7 +69,7 @@ export async function createGroupAction(
     p_description: description,
   })
   if (error || !groupId) {
-    console.error(GROUP_LOG_MESSAGES.CREATE_FAILED, error)
+    console.error(GROUP_LOG_MESSAGES.CREATE_FAILED, toLogReason(error))
     return failure(GROUP_MESSAGES.NEW_SAVE_FAILED)
   }
   // redirect는 예외로 동작하므로 try 밖에서 호출한다
@@ -101,7 +102,7 @@ export async function updateGroupAction(
     .eq('id', groupId)
     .select('id')
   if (error || data.length === 0) {
-    console.error(GROUP_LOG_MESSAGES.UPDATE_FAILED, error)
+    console.error(GROUP_LOG_MESSAGES.UPDATE_FAILED, toLogReason(error))
     return failure(GROUP_MESSAGES.EDIT_SAVE_FAILED)
   }
   revalidatePath(buildGroupPath(groupId))
@@ -122,7 +123,7 @@ export async function deleteGroupAction(
     p_group_id: groupId,
   })
   if (error) {
-    console.error(GROUP_LOG_MESSAGES.DELETE_FAILED, error)
+    console.error(GROUP_LOG_MESSAGES.DELETE_FAILED, toLogReason(error))
     return {
       message:
         error.message === GROUP_RPC_ERROR.HAS_EVENTS
@@ -144,7 +145,7 @@ async function isOwnGroup(
     .select('owner_id')
     .eq('id', groupId)
     .maybeSingle()
-  if (error) console.error(GROUP_LOG_MESSAGES.FETCH_GROUP, error)
+  if (error) console.error(GROUP_LOG_MESSAGES.FETCH_GROUP, toLogReason(error))
   return data !== null && data.owner_id === claims?.claims.sub
 }
 
@@ -167,7 +168,7 @@ export async function joinGroupAction(
     p_code: code,
   })
   if (error || !groupId) {
-    console.error(GROUP_LOG_MESSAGES.JOIN_FAILED, error)
+    console.error(GROUP_LOG_MESSAGES.JOIN_FAILED, toLogReason(error))
     if (await clearGoneSession(supabase)) {
       redirect(buildAuthHref(AUTH_LOGIN_PATH, buildInvitePath(code)))
     }
@@ -200,7 +201,7 @@ export async function reissueGroupInviteAction(
     p_group_id: groupId,
   })
   if (error) {
-    console.error(GROUP_LOG_MESSAGES.REISSUE_FAILED, error)
+    console.error(GROUP_LOG_MESSAGES.REISSUE_FAILED, toLogReason(error))
     return { message: INVITE_SHARE_MESSAGES.REISSUE_FAILED }
   }
   revalidatePath(buildGroupPath(groupId))
