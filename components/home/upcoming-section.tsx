@@ -1,4 +1,5 @@
 import { MediaListItem } from '@/components/home/media-list-item'
+import { PagedList } from '@/components/home/paged-list'
 import { StatusBadge } from '@/components/status-badge'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import { HOME_MESSAGES } from '@/lib/constants/home-messages'
@@ -56,11 +57,12 @@ export function UpcomingSection({ items }: { items: HomeEventItem[] }) {
           {HOME_MESSAGES.UPCOMING_EMPTY}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((item) => (
+        <PagedList
+          label={HOME_MESSAGES.UPCOMING_TITLE}
+          items={items.map((item) => (
             <UpcomingItem key={item.event.id} item={item} />
           ))}
-        </ul>
+        />
       )}
     </section>
   )

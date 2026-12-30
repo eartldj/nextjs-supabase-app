@@ -1,4 +1,5 @@
 import { MediaListItem } from '@/components/home/media-list-item'
+import { PagedList } from '@/components/home/paged-list'
 import { HOME_MESSAGES } from '@/lib/constants/home-messages'
 import { buildGroupPath } from '@/lib/constants/routes'
 import type { GroupSummary } from '@/lib/data/repository'
@@ -25,11 +26,12 @@ export function GroupSection({ groups }: { groups: GroupSummary[] }) {
           {HOME_MESSAGES.GROUPS_EMPTY}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {groups.map((group) => (
+        <PagedList
+          label={HOME_MESSAGES.GROUPS_TITLE}
+          items={groups.map((group) => (
             <GroupItem key={group.id} group={group} />
           ))}
-        </ul>
+        />
       )}
     </section>
   )
