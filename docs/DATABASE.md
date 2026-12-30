@@ -576,6 +576,7 @@ Task 012가 `supabase/migrations/`에 새 파일로 옮겨 쓰는 초안이다. 
 - 적용 현황 (Task 017 후속): `unify_invite_code_format`. 이벤트 초대 코드의 기본값과 재발급도 `private.generate_invite_code()`를 쓰고, 기존 이벤트 코드는 새 형식으로 바꿨다(이전 이벤트 링크 무효, 참여자 유지). 난수 생성은 `private.random_invite_code(p_length)`로 분리했다. 코드 모양으로는 종류를 알 수 없어 앱은 `get_invite_preview`의 `kind`로 판별한다. 3절과 7.1의 `replace(gen_random_uuid()::text, '-', '')` 초안은 더 이상 쓰지 않는다.
 - 적용 현황 (Task 026): `add_display_name_checks`로 `profiles_full_name_not_blank` 제약과 `profiles_keep_display_name` 트리거(`private.reject_display_name_removal`)를 추가했다. 공백만 있는 이름은 거부하고, 있던 이름을 `null`로 비우는 update는 `display_name_required`로 거부한다. 이름 없는 가입의 `null` insert는 허용한다. 저장은 함수 없이 `profiles_update_own` 정책과 컬럼 grant를 쓴다.
 - 적용 현황 (Task 025): `revoke_image_column_update`로 `groups.image_url`, `events.image_url`, `profiles.avatar_url`의 `authenticated` 직접 update 권한을 회수했다(위 6절 표와 7.3절 초안의 해당 컬럼은 더 이상 수정할 수 없다). 업로드 기능이 없어 앱에는 쓰는 곳이 없다. 앱은 읽을 때도 `lib/data/image-url.ts`로 저장소 공개 경로만 통과시킨다. 내 홈 조회는 새 함수 없이 RLS와 컬럼 grant를 쓴다.
+- 적용 현황 (Task 027A): `add_is_current_user_admin`으로 `is_current_user_admin()`(`authenticated`만 실행)을 추가했다. 호출자 본인의 관리자 여부만 boolean으로 돌려주며 앱이 메뉴를 그릴 때 쓴다. 데이터 차단은 각 관리자 함수의 `private.is_admin()`이 맡는다.
 
 ### 7.1 테이블과 제약
 
