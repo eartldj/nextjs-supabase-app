@@ -1,14 +1,15 @@
 import { HOME_PATH } from '@/lib/constants/routes'
 
 // 로그인·가입 후 돌아갈 경로를 같은 사이트의 내부 경로로만 제한한다.
-// 임시 검사: 외부 주소, '//', '/\' 형태만 막는다. 인코딩 우회와 제어 문자 차단은 Task 014에서 강화한다.
-const PROTOCOL_RELATIVE_PREFIX = '//'
-const BACKSLASH_PREFIX = '/\\'
+// 브라우저는 URL의 탭·줄바꿈을 지우고 '\'를 '/'로 읽어 외부 주소가 될 수 있으므로 먼저 거부한다.
+const UNSAFE_CHARACTERS = /[\p{Cc}\\]/u
+// 상대 경로를 해석해 보는 기준 주소. 실제로 요청하지 않는다
+const BASE_ORIGIN = 'https://internal.invalid'
 
 export function toSafeNextPath(value: string | null | undefined): string {
   if (!value || !value.startsWith('/')) return HOME_PATH
-  if (value.startsWith(PROTOCOL_RELATIVE_PREFIX)) return HOME_PATH
-  if (value.startsWith(BACKSLASH_PREFIX)) return HOME_PATH
+  if (UNSAFE_CHARACTERS.test(value)) return HOME_PATH
+  if (new URL(value, BASE_ORIGIN).origin !== BASE_ORIGIN) return HOME_PATH
   return value
 }
 
