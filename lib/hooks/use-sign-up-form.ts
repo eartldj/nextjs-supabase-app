@@ -8,6 +8,7 @@ import {
 import {
   AUTH_CONFIRM_PATH,
   AUTH_SIGN_UP_SUCCESS_PATH,
+  buildAuthHref,
 } from '@/lib/constants/routes'
 import { createClient } from '@/lib/supabase/client'
 import { validateDisplayName } from '@/lib/validation/display-name'
@@ -72,7 +73,7 @@ export function useSignUpForm(nextPath: string) {
     setIsLoading(true)
     try {
       await requestSignUp(fields, nextPath)
-      router.push(AUTH_SIGN_UP_SUCCESS_PATH)
+      router.push(buildAuthHref(AUTH_SIGN_UP_SUCCESS_PATH, nextPath))
     } catch (caught: unknown) {
       console.error(AUTH_LOG_MESSAGES.SIGN_UP_FAILED, caught)
       setError(SIGN_UP_MESSAGES.FAILED)

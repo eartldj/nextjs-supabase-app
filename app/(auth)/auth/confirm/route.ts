@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { toSafeNextPath } from '@/lib/auth/next-path'
+import { buildAuthHref } from '@/lib/constants/routes'
 import { resolveInviteDestination } from '@/lib/invite/join-invite'
 import { type EmailOtpType } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
@@ -36,5 +37,6 @@ export async function GET(request: NextRequest) {
 
   // 오류 원문은 URL에 싣지 않고 콘솔에만 남긴다. 복귀 경로·오류 코드 정리는 Task 014(보류)에서 다룬다.
   console.error('메일 확인 링크 처리에 실패했습니다', result?.error)
-  redirect(ERROR_PATH)
+  // 다른 브라우저에서 링크를 열면 여기로 온다. 로그인 후 초대로 돌아갈 수 있게 경로를 남긴다
+  redirect(buildAuthHref(ERROR_PATH, next))
 }
