@@ -119,7 +119,7 @@ export const EVENT_MESSAGES = {
   SETTLEMENT_HOLDER_LABEL: '예금주',
   SETTLEMENT_TARGETS: '대상 (참석자는 기본 선택)',
   SETTLEMENT_HOST_NAME: '나(주최자)',
-  SETTLEMENT_UNKNOWN_NAME: '이름 없음',
+  UNKNOWN_NAME: '이름 없음',
   SETTLEMENT_EDIT: '수정',
   SETTLEMENT_EDIT_TITLE: '정산 수정',
   SETTLEMENT_CANCEL: '닫기',

@@ -138,8 +138,8 @@ async function emptyWhenVisible<T>(
 async function getAttendance(viewerId: string | null, eventId: string) {
   const detail = await getEventDetail(viewerId, eventId)
   if (!detail) return null
-  const isGroupHost = detail.canManage && detail.event.group_id !== null
-  return fetchAttendance(eventId, isGroupHost)
+  const unansweredGroupId = detail.canManage ? detail.event.group_id : null
+  return fetchAttendance(eventId, unansweredGroupId)
 }
 
 async function listNotices(viewerId: string | null, eventId: string) {

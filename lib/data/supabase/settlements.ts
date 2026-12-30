@@ -39,8 +39,7 @@ function toView(
   const { settlement_accounts, settlement_items, type, ...rest } = record
   const items = settlement_items.map((item) => ({
     userId: item.user_id,
-    displayName:
-      names.get(item.user_id) || EVENT_MESSAGES.SETTLEMENT_UNKNOWN_NAME,
+    displayName: names.get(item.user_id) || EVENT_MESSAGES.UNKNOWN_NAME,
     amount: item.amount,
     status: toStatus(item.status),
   }))
@@ -62,7 +61,7 @@ export async function fetchSettlements(
 ): Promise<SettlementView[] | null> {
   const [{ data, error }, attendance] = await Promise.all([
     selectSettlements(eventId),
-    fetchAttendance(eventId, false),
+    fetchAttendance(eventId, null),
   ])
   if (error || !attendance) {
     console.error(SETTLEMENT_LOG_MESSAGES.FETCH, error?.code)
