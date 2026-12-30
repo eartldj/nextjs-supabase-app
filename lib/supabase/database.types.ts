@@ -582,7 +582,11 @@ export type Database = {
           title: string
         }[]
       }
-      join_event_by_code: { Args: { p_code: string }; Returns: string }
+      is_current_user_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      join_event_by_code:{ Args: { p_code: string }; Returns: string }
       join_group_by_code: { Args: { p_code: string }; Returns: string }
       list_event_attendance: {
         Args: { p_event_id: string }
