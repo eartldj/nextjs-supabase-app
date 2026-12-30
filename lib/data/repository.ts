@@ -26,7 +26,8 @@ export type ResponseRow = {
 }
 
 export type HomeEventItem = {
-  event: Event
+  // 초대 코드는 일반 조회에서 제외된다
+  event: Omit<Event, 'invite_code'>
   groupName: string | null
   myStatus: ResponseStatus
 }

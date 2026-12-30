@@ -1,9 +1,5 @@
 // 더미 시드에서 화면용 반환값을 조립한다. 권한 검사는 호출하는 쪽(repository)이 끝낸 뒤에 부른다.
-import {
-  EVENT_STATUS,
-  REMITTANCE_STATUS,
-  RESPONSE_STATUS,
-} from '@/lib/constants/status'
+import { REMITTANCE_STATUS, RESPONSE_STATUS } from '@/lib/constants/status'
 import type {
   Event,
   Group,
@@ -58,22 +54,6 @@ export function buildHomeEvents(
       event,
       groupName: groupNameOf(seed, event.group_id),
       myStatus: deriveResponseStatus(viewerId, responsesOf(seed, event.id)),
-    }))
-}
-
-// 예정된 이벤트 중 응답이 없는 것만 할 일이 된다. 취소된 이벤트는 제외한다 (Task 025)
-export function buildRespondTodos(items: HomeEventItem[]): HomeTodo[] {
-  return items
-    .filter(
-      (item) =>
-        item.event.status === EVENT_STATUS.SCHEDULED &&
-        item.myStatus === RESPONSE_STATUS.UNANSWERED,
-    )
-    .map((item) => ({
-      kind: 'respond',
-      eventId: item.event.id,
-      eventTitle: item.event.title,
-      startsAt: item.event.starts_at,
     }))
 }
 
