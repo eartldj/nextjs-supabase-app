@@ -1,15 +1,15 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
-
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SETTINGS_MESSAGES } from '@/lib/constants/settings-messages'
-import { validateDisplayName } from '@/lib/validation/display-name'
+import { useDisplayNameForm } from '@/lib/hooks/use-display-name-form'
 
 const DISPLAY_NAME_INPUT_ID = 'display-name'
 const DISPLAY_NAME_HELP_ID = 'display-name-help'
+
+type Result = NonNullable<ReturnType<typeof useDisplayNameForm>['result']>
 
 type DisplayNameFieldProps = {
   value: string
@@ -37,52 +37,33 @@ function DisplayNameField({ value, error, onChange }: DisplayNameFieldProps) {
   )
 }
 
-function DisplayNameFeedback({
-  error,
-  isValid,
-}: {
-  error: string | null
-  isValid: boolean
-}) {
-  if (error) {
+function DisplayNameFeedback({ result }: { result: Result | null }) {
+  if (!result) return null
+  if (!result.saved) {
     return (
       <p role="alert" className="text-sm text-red-500">
-        {error}
+        {result.message}
       </p>
     )
   }
-  if (!isValid) return null
   return (
     <p role="status" className="text-sm text-muted-foreground">
-      {SETTINGS_MESSAGES.SAVE_DONE} {SETTINGS_MESSAGES.SAVE_PENDING}
+      {result.message}
     </p>
   )
 }
 
-// 표시 이름 입력 폼. 저장 연결은 Task 026에서 하므로 지금은 검증 결과만 보여 준다.
 export function DisplayNameForm({ initialName }: { initialName: string }) {
-  const [name, setName] = useState(initialName)
-  const [error, setError] = useState<string | null>(null)
-  const [isValid, setIsValid] = useState(false)
-
-  const handleChange = (value: string) => {
-    setName(value)
-    setIsValid(false)
-  }
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const message = validateDisplayName(name)
-    setError(message)
-    setIsValid(message === null)
-  }
+  const { name, result, isPending, change, submit } =
+    useDisplayNameForm(initialName)
+  const error = result && !result.saved ? result.message : null
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-      <DisplayNameField value={name} error={error} onChange={handleChange} />
-      <DisplayNameFeedback error={error} isValid={isValid} />
-      <Button type="submit" size="xl">
-        {SETTINGS_MESSAGES.SAVE}
+    <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+      <DisplayNameField value={name} error={error} onChange={change} />
+      <DisplayNameFeedback result={result} />
+      <Button type="submit" size="xl" disabled={isPending}>
+        {isPending ? SETTINGS_MESSAGES.SAVE_PENDING : SETTINGS_MESSAGES.SAVE}
       </Button>
     </form>
   )
