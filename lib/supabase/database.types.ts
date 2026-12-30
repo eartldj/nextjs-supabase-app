@@ -540,6 +540,7 @@ export type Database = {
           status: string
         }[]
       }
+      admin_restore_event: { Args: { p_event_id: string }; Returns: undefined }
       admin_set_user_status: {
         Args: { p_status: string; p_user_id: string }
         Returns: undefined
