@@ -1253,6 +1253,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 - 이미 발급된 로그인 토큰은 만료 전까지 유효하지만, DB 검사가 있어 정지 직후에도 쓰기와 읽기가 막힌다.
 - 요청마다 조회하는 부담은 측정한 뒤 적용 범위를 정한다 (Task 012A 이후).
+- 적용 현황 (Task 027B): 앱 서버 검사는 `proxy`의 `GET` 요청에만 둔다. Server Action(`POST`)은 리다이렉트하면 응답이 깨지고 쓰기는 DB가 거부하기 때문이다. 상태 조회에 실패하면 통과시킨다. 조회 부담은 아직 측정하지 않았다.
 
 ### 10.8 권한 상승 차단
 
