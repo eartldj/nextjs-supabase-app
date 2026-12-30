@@ -1200,6 +1200,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 | `admin_get_stats()` | 없음 | 월별 추이, 단계별 수, 모임 수, 미송금 수 | 건수만 반환 |
 | `admin_cancel_event(p_event_id)` | 이벤트 ID | 없음 | 쓰기 1 |
 | `admin_set_user_status(p_user_id, p_status)` | 사용자 ID, `active` 또는 `suspended` | 없음 | 쓰기 2 |
+| `admin_restore_event(p_event_id)` | 이벤트 ID | 없음 | 쓰기 3 (Task 027B 후속) |
 
 계산 규칙 (앱의 더미 구현과 같게 맞춘다)
 
@@ -1211,7 +1212,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 ### 10.6 관리자 쓰기 거부 규칙
 
-관리자 쓰기는 이벤트 취소와 이용 정지·해제 두 가지뿐이다. 그 외 데이터 수정은 허용하지 않는다.
+관리자 쓰기는 이벤트 취소·복구와 이용 정지·해제뿐이다. 그 외 데이터 수정은 허용하지 않는다.
 
 `admin_cancel_event`
 
@@ -1224,6 +1225,17 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 
 - 효과: `events.status`를 `cancelled`로 바꾼다. 응답·카풀 변경 불가와 정산 계속 처리 가능 규칙은 주최자 취소와 같다 (가정 4).
 - 주최자에게는 이벤트 상세의 "취소됨" 표시로 드러난다. 알림은 MVP에서 제외한다.
+
+`admin_restore_event`
+
+| 거부 조건 | 오류 코드 |
+|-----------|-----------|
+| 호출자가 관리자가 아님 | `forbidden` |
+| 이벤트가 없음 | `event_not_found` |
+| 취소 상태가 아님 | `not_cancelled` |
+| 시작 시각이 지남 | `not_restorable` |
+
+- 효과: `events.status`를 `scheduled`로 되돌린다. 취소 때 지우지 않은 응답·카풀·정산은 그대로 다시 쓴다. 주최자가 취소한 이벤트도 복구할 수 있다(취소 주체는 저장하지 않는다).
 
 `admin_set_user_status`
 
@@ -1254,6 +1266,7 @@ grant execute on function public.admin_set_user_status(uuid, text) to authentica
 - 이미 발급된 로그인 토큰은 만료 전까지 유효하지만, DB 검사가 있어 정지 직후에도 쓰기와 읽기가 막힌다.
 - 요청마다 조회하는 부담은 측정한 뒤 적용 범위를 정한다 (Task 012A 이후).
 - 적용 현황 (Task 027B): 앱 서버 검사는 `proxy`의 `GET` 요청에만 둔다. Server Action(`POST`)은 리다이렉트하면 응답이 깨지고 쓰기는 DB가 거부하기 때문이다. 상태 조회에 실패하면 통과시킨다. 조회 부담은 아직 측정하지 않았다.
+- 적용 현황 (Task 027B 후속): 열어 둔 화면은 브라우저에서 클릭·폼 제출 때 본인 `profiles.status`를 확인하고, 정지면 로그아웃 후 정지 안내 로그인 화면으로 보낸다(`lib/hooks/use-suspended-guard.ts`). 화면 처리일 뿐이며 차단은 DB가 맡는다.
 
 ### 10.8 권한 상승 차단
 
