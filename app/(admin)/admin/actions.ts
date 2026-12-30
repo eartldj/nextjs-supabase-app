@@ -22,6 +22,8 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   already_cancelled: ADMIN_MESSAGES.ERROR_ALREADY_CANCELLED,
   not_cancellable: ADMIN_MESSAGES.ERROR_NOT_CANCELLABLE,
   user_not_found: ADMIN_MESSAGES.ERROR_USER_NOT_FOUND,
+  not_cancelled: ADMIN_MESSAGES.ERROR_NOT_CANCELLED,
+  not_restorable: ADMIN_MESSAGES.ERROR_NOT_RESTORABLE,
   cannot_target_self: ADMIN_MESSAGES.SELF_ACTION_BLOCKED,
   cannot_target_admin: ADMIN_MESSAGES.ADMIN_ACTION_BLOCKED,
   same_status: ADMIN_MESSAGES.ERROR_SAME_STATUS,
@@ -59,6 +61,22 @@ export async function cancelAdminEventAction(
     error,
     ADMIN_MESSAGES.CANCEL_EVENT_DONE,
     ADMIN_LOG_MESSAGES.CANCEL_EVENT,
+  )
+}
+
+export async function restoreAdminEventAction(
+  eventId: string,
+): Promise<AdminActionResult> {
+  if (!isUuid(eventId)) return { message: ADMIN_MESSAGES.ACTION_FAILED }
+  const supabase = await createSignedInClient()
+  if (!supabase) return { message: ADMIN_MESSAGES.ACTION_FORBIDDEN }
+  const { error } = await supabase.rpc(ADMIN_RPC.RESTORE_EVENT, {
+    p_event_id: eventId,
+  })
+  return toResult(
+    error,
+    ADMIN_MESSAGES.RESTORE_EVENT_DONE,
+    ADMIN_LOG_MESSAGES.RESTORE_EVENT,
   )
 }
 

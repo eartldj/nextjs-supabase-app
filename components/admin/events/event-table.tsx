@@ -2,12 +2,14 @@ import { Button } from '@/components/ui/button'
 import { PhaseBadge } from '@/components/admin/admin-badges'
 import { EventThumb } from '@/components/admin/admin-media'
 import { ADMIN_MESSAGES } from '@/lib/constants/admin-messages'
+import { EVENT_PHASE } from '@/lib/constants/status'
 import type { AdminEventRow } from '@/lib/data/repository'
 import { formatKoreanDateTime } from '@/lib/format-datetime'
 
 type RowHandlers = {
   onDetail: (row: AdminEventRow) => void
   onCancel: (row: AdminEventRow) => void
+  onRestore: (row: AdminEventRow) => void
   isPending: boolean
 }
 
@@ -23,7 +25,7 @@ function CancelButton({
   row,
   onCancel,
   isPending,
-}: Omit<RowHandlers, 'onDetail'> & { row: AdminEventRow }) {
+}: Pick<RowHandlers, 'onCancel' | 'isPending'> & { row: AdminEventRow }) {
   return (
     <Button
       type="button"
@@ -34,6 +36,27 @@ function CancelButton({
       onClick={() => onCancel(row)}
     >
       {ADMIN_MESSAGES.CANCEL_EVENT}
+    </Button>
+  )
+}
+
+function RestoreButton({
+  row,
+  onRestore,
+  isPending,
+}: Pick<RowHandlers, 'onRestore' | 'isPending'> & { row: AdminEventRow }) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      disabled={!row.canRestore || isPending}
+      title={
+        row.canRestore ? undefined : ADMIN_MESSAGES.NO_ACTION_REASON_STARTED
+      }
+      onClick={() => onRestore(row)}
+    >
+      {ADMIN_MESSAGES.RESTORE_EVENT}
     </Button>
   )
 }
@@ -53,7 +76,11 @@ function EventActions({
       >
         {ADMIN_MESSAGES.DETAIL}
       </Button>
-      <CancelButton row={row} {...handlers} />
+      {row.phase === EVENT_PHASE.CANCELLED ? (
+        <RestoreButton row={row} {...handlers} />
+      ) : (
+        <CancelButton row={row} {...handlers} />
+      )}
     </div>
   )
 }

@@ -176,6 +176,7 @@ export type AdminEventRow = {
   capacity: number | null
   // 예정 이벤트만 취소할 수 있다
   canCancel: boolean
+  canRestore: boolean
 }
 
 export type AdminUserRow = {

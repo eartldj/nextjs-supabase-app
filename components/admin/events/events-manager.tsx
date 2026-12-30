@@ -16,7 +16,22 @@ import { useEventManager } from '@/lib/hooks/use-event-manager'
 
 type EventManager = ReturnType<typeof useEventManager>
 
-// 상세 창과 취소 확인 창
+function RestoreDialog({ manager }: { manager: EventManager }) {
+  return (
+    <ConfirmDialog
+      open={manager.restoreTarget !== null}
+      onOpenChange={(open) => {
+        if (!open) manager.dismissRestore()
+      }}
+      title={ADMIN_MESSAGES.RESTORE_EVENT_TITLE}
+      description={ADMIN_MESSAGES.RESTORE_EVENT_DESCRIPTION}
+      confirmLabel={ADMIN_MESSAGES.RESTORE_EVENT_CONFIRM}
+      onConfirm={manager.confirmRestore}
+    />
+  )
+}
+
+// 상세 창과 취소·복구 확인 창
 function EventDialogs({ manager }: { manager: EventManager }) {
   return (
     <>
@@ -40,6 +55,7 @@ function EventDialogs({ manager }: { manager: EventManager }) {
         destructive
         onConfirm={manager.confirmCancel}
       />
+      <RestoreDialog manager={manager} />
     </>
   )
 }
@@ -66,6 +82,7 @@ export function EventsManager({ rows }: { rows: AdminEventRow[] }) {
         rows={visible}
         onDetail={manager.openDetail}
         onCancel={manager.askCancel}
+        onRestore={manager.askRestore}
         isPending={manager.isPending}
       />
       <EventDialogs manager={manager} />

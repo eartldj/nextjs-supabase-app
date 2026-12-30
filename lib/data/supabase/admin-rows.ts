@@ -10,6 +10,7 @@ import type {
   AdminStats,
   AdminUserRow,
 } from '@/lib/data/repository'
+import { isUpcoming } from '@/lib/data/derive'
 import { toStorageImageUrl } from '@/lib/data/image-url'
 import type { Database } from '@/lib/supabase/database.types'
 
@@ -57,18 +58,22 @@ export function toAdminCards(row: DashboardRow): AdminCards {
 }
 
 export function toAdminEventRow(row: EventRow): AdminEventRow {
+  const phase = narrow(EVENT_PHASE, row.phase, EVENT_PHASE.PAST)
   return {
     id: row.id,
     title: row.title,
     startsAt: row.starts_at,
     createdAt: row.created_at,
     imageUrl: toStorageImageUrl(row.image_url),
-    phase: narrow(EVENT_PHASE, row.phase, EVENT_PHASE.PAST),
+    phase,
     hostName: row.host_name,
     groupName: row.group_name,
     attendingCount: row.attending_count,
     capacity: row.capacity,
     canCancel: row.can_cancel,
+    // 목록 함수는 그대로 두고 여기서 계산한다. 실제 허용 여부는 DB 함수가 다시 검사한다
+    canRestore:
+      phase === EVENT_PHASE.CANCELLED && isUpcoming(row.starts_at, new Date()),
   }
 }
 

@@ -2,7 +2,10 @@
 
 import { useState } from 'react'
 
-import { cancelAdminEventAction } from '@/app/(admin)/admin/actions'
+import {
+  cancelAdminEventAction,
+  restoreAdminEventAction,
+} from '@/app/(admin)/admin/actions'
 import type { AdminEventRow } from '@/lib/data/repository'
 import { useAdminAction } from '@/lib/hooks/use-admin-action'
 
@@ -10,11 +13,13 @@ import { useAdminAction } from '@/lib/hooks/use-admin-action'
 export function useEventManager() {
   const [detail, setDetail] = useState<AdminEventRow | null>(null)
   const [cancelTarget, setCancelTarget] = useState<AdminEventRow | null>(null)
+  const [restoreTarget, setRestoreTarget] = useState<AdminEventRow | null>(null)
   const { notice, isPending, run } = useAdminAction()
 
   return {
     detail,
     cancelTarget,
+    restoreTarget,
     notice,
     isPending,
     openDetail: (row: AdminEventRow) => setDetail(row),
@@ -25,6 +30,13 @@ export function useEventManager() {
       if (!cancelTarget) return
       setCancelTarget(null)
       run(() => cancelAdminEventAction(cancelTarget.id))
+    },
+    askRestore: (row: AdminEventRow) => setRestoreTarget(row),
+    dismissRestore: () => setRestoreTarget(null),
+    confirmRestore: () => {
+      if (!restoreTarget) return
+      setRestoreTarget(null)
+      run(() => restoreAdminEventAction(restoreTarget.id))
     },
   }
 }

@@ -6,6 +6,7 @@ export const ADMIN_RPC = {
   LIST_EVENTS: 'admin_list_events',
   LIST_USERS: 'admin_list_users',
   CANCEL_EVENT: 'admin_cancel_event',
+  RESTORE_EVENT: 'admin_restore_event',
   SET_USER_STATUS: 'admin_set_user_status',
 } as const
 
@@ -29,6 +30,7 @@ export const ADMIN_LOG_MESSAGES = {
   EMPTY_RESULT: '[admin] 집계 결과가 비어 있음',
   RENDER: '[admin] 화면 표시 실패',
   CANCEL_EVENT: '[admin] 이벤트 취소 실패',
+  RESTORE_EVENT: '[admin] 이벤트 복구 실패',
   SET_USER_STATUS: '[admin] 계정 상태 변경 실패',
   ACTION_REQUEST: '[admin] 관리 동작 요청 실패',
 } as const
