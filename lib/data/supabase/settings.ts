@@ -4,6 +4,7 @@ import {
   PROFILE_LOG_MESSAGES,
   PROFILE_TABLE,
 } from '@/lib/constants/profile-db'
+import { toStorageImageUrl } from '@/lib/data/image-url'
 import type { OwnSettings } from '@/lib/data/repository'
 import { createClient } from '@/lib/supabase/server'
 
@@ -22,7 +23,7 @@ export async function getOwnSettings(
   return {
     displayName: data.full_name ?? '',
     email: data.email,
-    avatarUrl: data.avatar_url,
+    avatarUrl: toStorageImageUrl(data.avatar_url),
     joinedAt: data.created_at,
   }
 }

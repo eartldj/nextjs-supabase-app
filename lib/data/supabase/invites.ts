@@ -2,6 +2,7 @@
 import { EVENT_LOG_MESSAGES, EVENT_RPC } from '@/lib/constants/event-rpc'
 import { GROUP_LOG_MESSAGES, GROUP_RPC } from '@/lib/constants/group-rpc'
 import { INVITE_CODE_PATTERN, INVITE_KIND } from '@/lib/constants/invite'
+import { toStorageImageUrl } from '@/lib/data/image-url'
 import type { GroupInviteDetail, InvitePreview } from '@/lib/data/repository'
 import { createClient } from '@/lib/supabase/server'
 
@@ -21,10 +22,10 @@ async function fetchGroupInviteDetail(
   return {
     name: row.name,
     description: row.description,
-    imageUrl: row.image_url,
+    imageUrl: toStorageImageUrl(row.image_url),
     memberCount: row.member_count,
     hostName: row.owner_name,
-    hostAvatarUrl: row.owner_avatar_url,
+    hostAvatarUrl: toStorageImageUrl(row.owner_avatar_url),
   }
 }
 
