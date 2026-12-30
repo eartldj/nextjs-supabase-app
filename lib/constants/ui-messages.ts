@@ -30,3 +30,10 @@ export const PAGINATION_MESSAGES = {
   NEXT: '다음',
   NAV_SUFFIX: '페이지 이동',
 } as const
+
+export const ACTION_REQUEST_FAILED_MESSAGE =
+  '요청을 보내지 못했어요. 연결을 확인하고 다시 시도해 주세요.'
+
+export const ACTION_REQUEST_LOG_MESSAGE = 'Server Action 요청에 실패했습니다'
+
+export const RENDER_LOG_MESSAGE = '화면을 그리지 못했습니다'

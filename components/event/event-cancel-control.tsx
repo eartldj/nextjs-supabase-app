@@ -3,6 +3,8 @@
 import { Ban } from 'lucide-react'
 import { useState, useTransition } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import { cancelEventAction } from '@/app/(main)/(app)/events/actions'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -16,7 +18,10 @@ function useCancelEvent(eventId: string) {
   const cancel = () => {
     setMessage(null)
     startTransition(async () => {
-      const result = await cancelEventAction(eventId)
+      const result = await runAction(() => cancelEventAction(eventId), {
+        errors: null,
+        message: ACTION_REQUEST_FAILED_MESSAGE,
+      })
       setMessage(result.message)
     })
   }

@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -23,7 +25,9 @@ function useReissue(reissueAction: ReissueAction) {
   const reissue = () => {
     setMessage(null)
     startTransition(async () => {
-      const result = await reissueAction()
+      const result = await runAction(() => reissueAction(), {
+        message: ACTION_REQUEST_FAILED_MESSAGE,
+      })
       setMessage(result.message)
     })
   }

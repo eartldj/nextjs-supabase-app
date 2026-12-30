@@ -2,6 +2,8 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import {
   createGroupAction,
   updateGroupAction,
@@ -26,9 +28,13 @@ function saveGroup(
   name: string,
   description: string,
 ) {
-  return initial
-    ? updateGroupAction(initial.groupId, name, description)
-    : createGroupAction(name, description)
+  return runAction<Awaited<ReturnType<typeof createGroupAction>>>(
+    async () =>
+      initial
+        ? updateGroupAction(initial.groupId, name, description)
+        : createGroupAction(name, description),
+    { errors: null, message: ACTION_REQUEST_FAILED_MESSAGE },
+  )
 }
 
 // 모임 만들기·수정 폼의 입력값, 오류, 제출 상태를 묶는다. 저장은 Server Action이 하고 성공하면 상세로 이동한다.

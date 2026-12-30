@@ -2,6 +2,8 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import {
   createEventAction,
   updateEventAction,
@@ -16,9 +18,13 @@ export type EventFormTarget =
   { mode: 'create'; groupId: string | null } | { mode: 'edit'; eventId: string }
 
 function saveEvent(target: EventFormTarget, values: EventFormInput) {
-  return target.mode === 'edit'
-    ? updateEventAction(target.eventId, values)
-    : createEventAction(target.groupId, values)
+  return runAction<Awaited<ReturnType<typeof createEventAction>>>(
+    async () =>
+      target.mode === 'edit'
+        ? updateEventAction(target.eventId, values)
+        : createEventAction(target.groupId, values),
+    { errors: null, message: ACTION_REQUEST_FAILED_MESSAGE },
+  )
 }
 
 // 이벤트 만들기·수정 폼의 입력값, 오류, 제출 상태를 묶는다. 성공하면 서버가 상세로 이동시킨다.
