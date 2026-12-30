@@ -36,6 +36,7 @@ export function parseInviteCode(path: string): string | null {
 // 로그인 화면에 왜 보냈는지 알리는 값. 안내 문구만 바꾸며 권한에는 쓰지 않는다.
 export const LOGIN_REASON_PARAM = 'reason'
 export const LOGIN_REASON_OWNER = 'owner'
+export const LOGIN_REASON_SUSPENDED = 'suspended'
 
 // 모임 주최자가 자기 초대 링크에서 참여를 누르면 다른 계정으로 로그인하도록 보낸다.
 export function buildOwnerLoginHref(inviteCode: string): string {

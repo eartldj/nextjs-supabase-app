@@ -29,6 +29,7 @@ export const LOGIN_MESSAGES = {
   INVITE_EVENT_NOTICE: '로그인하면 초대받은 이벤트에 바로 참여해요.',
   INVITE_OWNER_NOTICE:
     '지금은 이 모임의 주최자 계정이에요. 참여할 계정으로 로그인해 주세요.',
+  SUSPENDED_NOTICE: '이용이 정지된 계정이에요. 관리자에게 문의해 주세요.',
 } as const
 
 export const SIGN_UP_MESSAGES = {
@@ -78,6 +79,8 @@ export const EMAIL_PLACEHOLDER = 'name@example.com'
 
 // 실패 원인은 콘솔에만 남기고 화면에는 고정 문구만 보여 준다. 가입 여부가 드러나지 않도록 한다.
 export const AUTH_LOG_MESSAGES = {
+  STATUS_CHECK_FAILED: '계정 상태 조회에 실패했습니다',
+  SUSPENDED_SIGN_OUT_FAILED: '정지 계정 로그아웃에 실패했습니다',
   LOGIN_FAILED: '로그인 요청이 실패했습니다',
   AFTER_LOGIN_FAILED: '로그인 후 모임 가입 처리에 실패했습니다',
   SIGN_UP_FAILED: '가입 요청이 실패했습니다',

@@ -5,7 +5,11 @@ import { LoginForm } from '@/components/login-form'
 import { readNextParam } from '@/lib/auth/next-path'
 import { LOGIN_MESSAGES } from '@/lib/constants/auth-messages'
 import { INVITE_KIND } from '@/lib/constants/invite'
-import { LOGIN_REASON_OWNER, parseInviteCode } from '@/lib/constants/routes'
+import {
+  LOGIN_REASON_OWNER,
+  LOGIN_REASON_SUSPENDED,
+  parseInviteCode,
+} from '@/lib/constants/routes'
 import { fetchInviteKind } from '@/lib/invite/kind'
 import { createClient } from '@/lib/supabase/server'
 
@@ -37,7 +41,11 @@ async function toInviteNotice(
 async function LoginContent({ searchParams }: AuthPageProps) {
   const { next, reason } = await searchParams
   const nextPath = readNextParam(next)
-  const notice = await toInviteNotice(nextPath, reason)
+  // 안내 문구만 바꾸며 권한에는 쓰지 않는다
+  const notice =
+    reason === LOGIN_REASON_SUSPENDED
+      ? LOGIN_MESSAGES.SUSPENDED_NOTICE
+      : await toInviteNotice(nextPath, reason)
   return <LoginForm nextPath={nextPath} notice={notice} />
 }
 
