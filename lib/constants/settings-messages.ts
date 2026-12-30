@@ -13,4 +13,5 @@ export const SETTINGS_MESSAGES = {
   JOINED_SUFFIX: '가입',
   PROFILE_EDIT_TITLE: '프로필 편집',
   LOGOUT: '로그아웃',
+  LOGOUT_FAILED: '로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.',
 } as const
