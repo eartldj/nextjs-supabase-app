@@ -1,4 +1,4 @@
-import { AccessDenied } from '@/components/access-denied'
+import { AdminAccessDenied } from '@/components/admin/admin-access-denied'
 import { MetricCard } from '@/components/admin/metric-card'
 import { MonthlyChart } from '@/components/admin/stats/monthly-chart'
 import { PhaseDistribution } from '@/components/admin/stats/phase-distribution'
@@ -38,7 +38,7 @@ function StatsCards({ stats }: { stats: AdminStats }) {
 export async function StatsContent() {
   const { viewerId, repository } = await getRequestContext()
   const stats = await repository.getAdminStats(viewerId)
-  if (!stats) return <AccessDenied />
+  if (!stats) return <AdminAccessDenied />
 
   return (
     <div className="flex flex-col gap-6">

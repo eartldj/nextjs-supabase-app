@@ -82,6 +82,7 @@ export const ADMIN_MESSAGES = {
   STATS_UNPAID: '미입금 정산',
   // 접근
   ACCESS_TITLE: '관리자 화면',
+  DENIED_REDIRECT: '잠시 후 내 홈으로 이동해요.',
   // 설정 화면의 진입 메뉴
   ADMIN_ENTRY_TITLE: '관리자',
   ADMIN_ENTRY_LABEL: '관리자 대시보드 열기',
