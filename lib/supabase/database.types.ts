@@ -636,6 +636,15 @@ export type Database = {
         Args: { p_event_id: string; p_status: string }
         Returns: undefined
       }
+      set_remittance_status: {
+        Args: {
+          p_amount: number
+          p_settlement_id: string
+          p_status: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       update_event: {
         Args: {
           p_capacity: number
