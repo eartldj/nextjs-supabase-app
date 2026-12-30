@@ -19,8 +19,12 @@ import {
 import {
   buildGroupPath,
   buildOwnerLoginHref,
+  AUTH_LOGIN_PATH,
+  buildAuthHref,
+  buildInvitePath,
   HOME_PATH,
 } from '@/lib/constants/routes'
+import { clearGoneSession } from '@/lib/auth/clear-gone-session'
 import { toSafeNextPath } from '@/lib/auth/next-path'
 import { resolveInviteDestination } from '@/lib/invite/join-invite'
 import { createClient } from '@/lib/supabase/server'
@@ -154,13 +158,19 @@ export async function joinGroupAction(
     return { message: INVITE_MESSAGES.GROUP_JOIN_FAILED }
   }
   const supabase = await createSignedInClient()
-  if (!supabase) return { message: GROUP_MESSAGES.LOGIN_REQUIRED }
+  // 초대 화면을 연 뒤 세션이 끊겼을 수 있어 로그인 후 이 초대로 돌아오게 한다
+  if (!supabase) {
+    redirect(buildAuthHref(AUTH_LOGIN_PATH, buildInvitePath(code)))
+  }
 
   const { data: groupId, error } = await supabase.rpc(GROUP_RPC.JOIN, {
     p_code: code,
   })
   if (error || !groupId) {
     console.error(GROUP_LOG_MESSAGES.JOIN_FAILED, error)
+    if (await clearGoneSession(supabase)) {
+      redirect(buildAuthHref(AUTH_LOGIN_PATH, buildInvitePath(code)))
+    }
     return { message: INVITE_MESSAGES.GROUP_JOIN_FAILED }
   }
   if (await isOwnGroup(supabase, groupId)) redirect(buildOwnerLoginHref(code))

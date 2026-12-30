@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { clearGoneSession } from '@/lib/auth/clear-gone-session'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import {
   EVENT_LOG_MESSAGES,
@@ -15,7 +16,13 @@ import {
   INVITE_MESSAGES,
   INVITE_SHARE_MESSAGES,
 } from '@/lib/constants/invite-messages'
-import { buildEventPath, buildGroupPath } from '@/lib/constants/routes'
+import {
+  AUTH_LOGIN_PATH,
+  buildAuthHref,
+  buildEventPath,
+  buildGroupPath,
+  buildInvitePath,
+} from '@/lib/constants/routes'
 import { fromDateTimeLocalValue } from '@/lib/format-datetime'
 import type { Database } from '@/lib/supabase/database.types'
 import { createSignedInClient } from '@/lib/supabase/signed-in-client'
@@ -174,13 +181,19 @@ export async function joinEventAction(
     return { message: INVITE_MESSAGES.EVENT_JOIN_FAILED }
   }
   const supabase = await createSignedInClient()
-  if (!supabase) return { message: EVENT_MESSAGES.LOGIN_REQUIRED }
+  // 초대 화면을 연 뒤 세션이 끊겼을 수 있어 로그인 후 이 초대로 돌아오게 한다
+  if (!supabase) {
+    redirect(buildAuthHref(AUTH_LOGIN_PATH, buildInvitePath(code)))
+  }
 
   const { data: eventId, error } = await supabase.rpc(EVENT_RPC.JOIN, {
     p_code: code,
   })
   if (error || !eventId) {
     console.error(EVENT_LOG_MESSAGES.JOIN_FAILED, error)
+    if (await clearGoneSession(supabase)) {
+      redirect(buildAuthHref(AUTH_LOGIN_PATH, buildInvitePath(code)))
+    }
     return { message: INVITE_MESSAGES.EVENT_JOIN_FAILED }
   }
   redirect(buildEventPath(eventId))
