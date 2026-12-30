@@ -1,4 +1,3 @@
-import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
 import { joinAfterLoginAction } from '@/app/(main)/(app)/groups/actions'
@@ -6,6 +5,7 @@ import {
   AUTH_LOG_MESSAGES,
   LOGIN_MESSAGES,
 } from '@/lib/constants/auth-messages'
+import { toSafeNextPath } from '@/lib/auth/next-path'
 import { createClient } from '@/lib/supabase/client'
 
 type LoginFields = {
@@ -44,7 +44,6 @@ function toLoginErrorMessage(caught: unknown): string {
 
 // 로그인 폼 상태와 제출 동작. 성공하면 복귀 경로로 이동한다.
 export function useLoginForm(nextPath: string) {
-  const router = useRouter()
   const [fields, setFields] = useState<LoginFields>(EMPTY_FIELDS)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -58,13 +57,13 @@ export function useLoginForm(nextPath: string) {
     setError(null)
     try {
       await requestSignIn(fields)
-      router.push(await resolveAfterLogin(nextPath))
-      // 헤더의 로그인 상태는 서버 컴포넌트에서 읽으므로 이동 후 다시 가져온다.
-      router.refresh()
+      const destination = await resolveAfterLogin(nextPath)
+      // 클라이언트 이동은 로그아웃 때의 리다이렉트가 라우터 캐시에 남아 로그인 화면으로
+      // 되돌아올 수 있어 전체 새로고침으로 이동한다. 이동 중에는 버튼을 막아 둔다.
+      window.location.assign(toSafeNextPath(destination))
     } catch (caught: unknown) {
       console.error(AUTH_LOG_MESSAGES.LOGIN_FAILED, caught)
       setError(toLoginErrorMessage(caught))
-    } finally {
       setIsLoading(false)
     }
   }
