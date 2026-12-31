@@ -7,6 +7,7 @@ import prettier from 'eslint-config-prettier/flat'
 const SHADCN_UI_FILES = ['components/ui/**']
 const SOURCE_FILES = ['**/*.{js,jsx,mjs,cjs,ts,tsx}']
 const TYPED_FILES = ['**/*.{ts,tsx}']
+const TEST_FILES = ['**/*.test.ts']
 const MAX_FUNCTION_LINES = 30
 
 const eslintConfig = defineConfig([
@@ -70,6 +71,14 @@ const eslintConfig = defineConfig([
         { checksVoidReturn: { attributes: false } },
       ],
       '@typescript-eslint/no-implied-eval': 'error',
+    },
+  },
+  {
+    // 테스트는 경계값을 숫자 그대로 적어야 읽히고, describe 콜백은 길어지는 것이 정상이다
+    files: TEST_FILES,
+    rules: {
+      'max-lines-per-function': 'off',
+      '@typescript-eslint/no-magic-numbers': 'off',
     },
   },
   // Prettier와 충돌하는 스타일 규칙을 끈다. 반드시 마지막에 둔다
