@@ -4,17 +4,15 @@ import {
   updateDisplayNameAction,
   type UpdateDisplayNameResult,
 } from '@/app/(main)/(app)/settings/actions'
+import { runAction } from '@/lib/actions/run-action'
 import { SETTINGS_MESSAGES } from '@/lib/constants/settings-messages'
 import { validateDisplayName } from '@/lib/validation/display-name'
 
-async function save(name: string): Promise<UpdateDisplayNameResult> {
-  try {
-    return await updateDisplayNameAction(name)
-  } catch (error) {
-    // 네트워크가 끊기면 액션 호출 자체가 실패한다
-    console.error(SETTINGS_MESSAGES.SAVE_FAILED, error)
-    return { saved: false, message: SETTINGS_MESSAGES.SAVE_FAILED }
-  }
+function save(name: string): Promise<UpdateDisplayNameResult> {
+  return runAction(() => updateDisplayNameAction(name), {
+    saved: false,
+    message: SETTINGS_MESSAGES.SAVE_FAILED,
+  })
 }
 
 export function useDisplayNameForm(initialName: string) {

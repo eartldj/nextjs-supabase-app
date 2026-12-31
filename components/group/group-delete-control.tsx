@@ -3,6 +3,8 @@
 import { Trash2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import { deleteGroupAction } from '@/app/(main)/(app)/groups/actions'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -16,7 +18,9 @@ function useDeleteGroup(groupId: string) {
   const remove = () => {
     setMessage(null)
     startTransition(async () => {
-      const result = await deleteGroupAction(groupId)
+      const result = await runAction(() => deleteGroupAction(groupId), {
+        message: ACTION_REQUEST_FAILED_MESSAGE,
+      })
       setMessage(result.message)
     })
   }

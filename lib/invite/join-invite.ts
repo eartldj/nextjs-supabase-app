@@ -8,6 +8,7 @@ import {
   buildGroupPath,
   parseInviteCode,
 } from '@/lib/constants/routes'
+import { toLogReason } from '@/lib/supabase/to-log-reason'
 import { fetchInviteKind } from '@/lib/invite/kind'
 import type { Database } from '@/lib/supabase/database.types'
 
@@ -37,7 +38,7 @@ export async function resolveInviteDestination(
   const target = JOIN_TARGETS[kind]
   const { data: id, error } = await supabase.rpc(target.rpc, { p_code: code })
   if (error || !id) {
-    console.error(target.logMessage, error)
+    console.error(target.logMessage, toLogReason(error))
     return nextPath
   }
   return target.buildPath(id)

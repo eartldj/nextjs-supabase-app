@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import { joinEventAction } from '@/app/(main)/(app)/events/actions'
 import { joinGroupAction } from '@/app/(main)/(app)/groups/actions'
 import { Button } from '@/components/ui/button'
@@ -20,7 +22,9 @@ function useJoin(kind: InviteKind, code: string) {
   const join = () => {
     setMessage(null)
     startTransition(async () => {
-      const result = await JOIN_ACTIONS[kind](code)
+      const result = await runAction(() => JOIN_ACTIONS[kind](code), {
+        message: ACTION_REQUEST_FAILED_MESSAGE,
+      })
       setMessage(result.message)
     })
   }

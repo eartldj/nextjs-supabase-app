@@ -20,6 +20,7 @@ import {
   RESPONSE_STATUS,
   type SelectableResponseStatus,
 } from '@/lib/constants/status'
+import { toLogReason } from '@/lib/supabase/to-log-reason'
 import { createSignedInClient } from '@/lib/supabase/signed-in-client'
 
 const SELECTABLE_STATUSES: string[] = [
@@ -51,7 +52,7 @@ export async function respondEventAction(
     p_status: status,
   })
   if (error) {
-    console.error(EVENT_LOG_MESSAGES.RESPOND_FAILED, error)
+    console.error(EVENT_LOG_MESSAGES.RESPOND_FAILED, toLogReason(error))
     if (await clearGoneSession(supabase)) {
       redirect(buildAuthHref(AUTH_LOGIN_PATH, buildEventPath(eventId)))
     }

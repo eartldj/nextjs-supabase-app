@@ -32,5 +32,4 @@ export const ADMIN_LOG_MESSAGES = {
   CANCEL_EVENT: '[admin] 이벤트 취소 실패',
   RESTORE_EVENT: '[admin] 이벤트 복구 실패',
   SET_USER_STATUS: '[admin] 계정 상태 변경 실패',
-  ACTION_REQUEST: '[admin] 관리 동작 요청 실패',
 } as const

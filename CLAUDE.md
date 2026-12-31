@@ -9,9 +9,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 린트: `npm run lint` (자동 수정은 `npm run lint:fix`). `eslint.config.mjs`는 `eslint-config-next`와 `eslint-config-prettier/flat`을 import. 타입 정보가 필요한 규칙은 `*.ts`, `*.tsx`에만 적용
 - 포맷: `npm run format` / `npm run format:check`. 규칙은 `.prettierrc.json` (작은따옴표, 세미콜론 없음, 2칸, Tailwind 클래스 정렬). `*.md`와 생성 파일은 `.prettierignore`로 제외
 - 타입 체크: `npm run typecheck` (`next typegen && tsc --noEmit`)
-- 전체 검사: `npm run check` (lint + format:check + typecheck)
+- 전체 검사: `npm run check` (lint + format:check + typecheck + test)
 - 커밋 훅: `husky` + `lint-staged`. `git commit` 때 스테이지된 파일에 `eslint --fix`와 `prettier --write`를 실행하고, TS 파일이 있으면 `npm run typecheck`를 실행. 설정은 `lint-staged.config.mjs`, `.husky/pre-commit`. `--no-verify`로 우회하지 말 것
-- 테스트: 테스트 러너가 설정되어 있지 않음. 단일 테스트 실행 방법도 없음. 테스트를 추가하기 전에 프레임워크를 먼저 정할 것
+- 테스트: Vitest 4 (`npm run test`, 감시 모드 `npm run test:watch`, 일부만 `npm run test -- lib/auth`). 대상은 `lib/**/*.test.ts`이며 대상 파일 옆에 두고, node 환경에서 순수 함수만 검사. 원격 Supabase를 호출하지 않고 가짜 값만 사용. 컴포넌트·DB 권한·E2E 자동화는 없음
+- `vitest`를 직접 실행하지 말고 `npm run test`를 쓸 것. `scripts/run-vitest.mjs`가 Windows의 소문자 드라이브 경로(`c:\`)에서 모든 테스트가 실패하는 문제를 막음
+- Vitest 5는 `@types/node` 22 이상이 필요함. 올릴 때는 `@types/node`와 함께 올릴 것
 - 환경변수: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` 필요. `.env*.local`은 gitignore 대상
 - 환경변수가 없으면 `lib/utils.ts`의 `hasEnvVars`가 false가 되어 proxy 인증 검사를 건너뜀. 별도 경고는 표시하지 않음
 
@@ -70,6 +72,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 작업 시 주의
 
+- 목록 조회는 `lib/data/read-all.ts`의 `readAllRows`로 읽고 마지막 정렬 기준에 `id`를 둘 것. API max rows(기본 1,000)를 넘으면 오류 없이 잘림
+- 조회 정책은 `private.my_*_ids` 함수를 씀. `private.is_*` 판별 함수의 조건을 바꾸면 함께 바꿀 것 (`docs/DATABASE.md` 6.5절)
 - `AGENTS.md`에 따라 Next.js 관련 코드를 쓰기 전에 `node_modules/next/dist/docs/`를 확인할 것. 설치 버전은 Next.js 16.5.3(`^16.5.3`)이며 학습 데이터의 Next.js와 API가 다를 수 있음
 - `next`와 `eslint-config-next`는 같은 메이저 버전(16)으로 맞춰져 있음. 업그레이드 시 두 패키지를 함께 올릴 것
 - `docs/guides/project-structure.md`는 `src/` 구조를, `docs/guides/nextjs-15.md`는 Next.js 15.5.3을 전제로 함. 현재 코드와 맞지 않으므로 판단은 실제 코드를 기준으로 할 것

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { PROFILE_LOG_MESSAGES, PROFILE_TABLE } from '@/lib/constants/profile-db'
 import { LANDING_PATH } from '@/lib/constants/routes'
 import { SETTINGS_MESSAGES } from '@/lib/constants/settings-messages'
+import { toLogReason } from '@/lib/supabase/to-log-reason'
 import { createClient } from '@/lib/supabase/server'
 import { validateDisplayName } from '@/lib/validation/display-name'
 
@@ -36,7 +37,7 @@ export async function updateDisplayNameAction(
     .eq('id', claims.claims.sub)
     .select('id')
   if (error || data.length === 0) {
-    console.error(PROFILE_LOG_MESSAGES.UPDATE_NAME, error)
+    console.error(PROFILE_LOG_MESSAGES.UPDATE_NAME, toLogReason(error))
     return failure(SETTINGS_MESSAGES.SAVE_FAILED)
   }
   // 이름은 모임·이벤트 화면에도 보이므로 전체를 다시 읽게 한다

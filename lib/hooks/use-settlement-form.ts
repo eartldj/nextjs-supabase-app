@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
 import { saveSettlementAction } from '@/app/(main)/(app)/events/settlement-actions'
 import { EVENT_MESSAGES } from '@/lib/constants/event-messages'
 import { useReceiptAttachments } from '@/lib/hooks/use-receipt-attachments'
@@ -68,15 +69,13 @@ function useSettlementSave({
 
   const save = (input: SettlementInput) =>
     startTransition(async () => {
-      try {
-        const id = initial?.settlementId ?? null
-        const { message } = await saveSettlementAction(eventId, id, input)
-        setSaveError(message)
-        if (!message) onDone()
-      } catch (error) {
-        console.error('정산 저장 요청 실패', error)
-        setSaveError(EVENT_MESSAGES.SETTLEMENT_SAVE_FAILED)
-      }
+      const id = initial?.settlementId ?? null
+      const { message } = await runAction(
+        () => saveSettlementAction(eventId, id, input),
+        { message: EVENT_MESSAGES.SETTLEMENT_SAVE_FAILED },
+      )
+      setSaveError(message)
+      if (!message) onDone()
     })
 
   return { isSaving, saveError, setSaveError, save }

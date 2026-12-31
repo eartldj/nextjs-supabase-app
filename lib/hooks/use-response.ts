@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import { respondEventAction } from '@/app/(main)/(app)/events/response-actions'
 import type { SelectableResponseStatus } from '@/lib/constants/status'
 
@@ -14,7 +16,9 @@ export function useResponse(eventId: string) {
   const choose = (next: SelectableResponseStatus) => {
     setMessage(null)
     startTransition(async () => {
-      const result = await respondEventAction(eventId, next)
+      const result = await runAction(() => respondEventAction(eventId, next), {
+        message: ACTION_REQUEST_FAILED_MESSAGE,
+      })
       setMessage(result.message)
     })
   }

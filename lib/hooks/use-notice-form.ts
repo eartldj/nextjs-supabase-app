@@ -2,6 +2,8 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 
+import { runAction } from '@/lib/actions/run-action'
+import { ACTION_REQUEST_FAILED_MESSAGE } from '@/lib/constants/ui-messages'
 import { validateNoticeContent } from '@/lib/validation/notice'
 
 type SaveNotice = (content: string) => Promise<{ message: string | null }>
@@ -23,7 +25,9 @@ export function useNoticeForm(
     setError(invalid)
     if (invalid) return
     startTransition(async () => {
-      const result = await save(content)
+      const result = await runAction(() => save(content), {
+        message: ACTION_REQUEST_FAILED_MESSAGE,
+      })
       if (result.message) setError(result.message)
       else onSaved()
     })

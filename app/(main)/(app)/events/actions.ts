@@ -24,6 +24,7 @@ import {
   buildInvitePath,
 } from '@/lib/constants/routes'
 import { fromDateTimeLocalValue } from '@/lib/format-datetime'
+import { toLogReason } from '@/lib/supabase/to-log-reason'
 import type { Database } from '@/lib/supabase/database.types'
 import { createSignedInClient } from '@/lib/supabase/signed-in-client'
 import {
@@ -112,7 +113,7 @@ export async function createEventAction(
   const args: CreateArgs = { ...parsed.args, p_group_id: groupId as string }
   const { data: eventId, error } = await supabase.rpc(EVENT_RPC.CREATE, args)
   if (error || !eventId) {
-    console.error(EVENT_LOG_MESSAGES.CREATE_FAILED, error)
+    console.error(EVENT_LOG_MESSAGES.CREATE_FAILED, toLogReason(error))
     return failure(
       RPC_ERROR_MESSAGES[error?.message ?? ''] ?? EVENT_MESSAGES.SAVE_FAILED,
     )
@@ -140,7 +141,7 @@ export async function updateEventAction(
     p_event_id: eventId,
   })
   if (error) {
-    console.error(EVENT_LOG_MESSAGES.UPDATE_FAILED, error)
+    console.error(EVENT_LOG_MESSAGES.UPDATE_FAILED, toLogReason(error))
     return failure(
       RPC_ERROR_MESSAGES[error.message] ?? EVENT_MESSAGES.SAVE_FAILED,
     )
@@ -163,7 +164,7 @@ export async function cancelEventAction(
     p_event_id: eventId,
   })
   if (error) {
-    console.error(EVENT_LOG_MESSAGES.CANCEL_FAILED, error)
+    console.error(EVENT_LOG_MESSAGES.CANCEL_FAILED, toLogReason(error))
     return failure(
       RPC_ERROR_MESSAGES[error.message] ?? EVENT_MESSAGES.CANCEL_FAILED,
     )
@@ -190,7 +191,7 @@ export async function joinEventAction(
     p_code: code,
   })
   if (error || !eventId) {
-    console.error(EVENT_LOG_MESSAGES.JOIN_FAILED, error)
+    console.error(EVENT_LOG_MESSAGES.JOIN_FAILED, toLogReason(error))
     if (await clearGoneSession(supabase)) {
       redirect(buildAuthHref(AUTH_LOGIN_PATH, buildInvitePath(code)))
     }
@@ -213,7 +214,7 @@ export async function reissueEventInviteAction(
     p_event_id: eventId,
   })
   if (error) {
-    console.error(EVENT_LOG_MESSAGES.REISSUE_FAILED, error)
+    console.error(EVENT_LOG_MESSAGES.REISSUE_FAILED, toLogReason(error))
     return { message: INVITE_SHARE_MESSAGES.REISSUE_FAILED }
   }
   revalidatePath(buildEventPath(eventId))

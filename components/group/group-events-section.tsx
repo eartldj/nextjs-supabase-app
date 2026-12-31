@@ -1,8 +1,10 @@
 import Link from 'next/link'
 
+import { PagedList } from '@/components/home/paged-list'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { GROUP_MESSAGES } from '@/lib/constants/group-messages'
+import { GROUP_EVENT_PAGE_SIZE } from '@/lib/constants/limits'
 import { buildEventNewPath, buildEventPath } from '@/lib/constants/routes'
 import { getEventPhase } from '@/lib/data/derive'
 import type { GroupEventItem } from '@/lib/data/repository'
@@ -28,7 +30,13 @@ function EventItem({ event }: { event: GroupEventItem }) {
   )
 }
 
-function EventList({ events }: { events: GroupEventItem[] }) {
+function EventList({
+  title,
+  events,
+}: {
+  title: string
+  events: GroupEventItem[]
+}) {
   if (events.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -37,11 +45,13 @@ function EventList({ events }: { events: GroupEventItem[] }) {
     )
   }
   return (
-    <ul className="flex flex-col gap-2">
-      {events.map((event) => (
+    <PagedList
+      label={title}
+      pageSize={GROUP_EVENT_PAGE_SIZE}
+      items={events.map((event) => (
         <EventItem key={event.id} event={event} />
       ))}
-    </ul>
+    />
   )
 }
 
@@ -62,7 +72,7 @@ function EventGroup({
   return (
     <div className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold">{title}</h2>
-      <EventList events={events} />
+      <EventList title={title} events={events} />
     </div>
   )
 }
