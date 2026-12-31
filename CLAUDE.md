@@ -15,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `vitest`를 직접 실행하지 말고 `npm run test`를 쓸 것. `scripts/run-vitest.mjs`가 Windows의 소문자 드라이브 경로(`c:\`)에서 모든 테스트가 실패하는 문제를 막음
 - Vitest 5는 `@types/node` 22 이상이 필요함. 올릴 때는 `@types/node`와 함께 올릴 것
 - 환경변수: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` 필요. `.env*.local`은 gitignore 대상
+- `NEXT_PUBLIC_SITE_URL`은 Vercel Production에만 설정하는 기준 주소(초대 링크, 메일 링크, 메타데이터). 로컬에는 두지 않음
 - 환경변수가 없으면 `lib/utils.ts`의 `hasEnvVars`가 false가 되어 proxy 인증 검사를 건너뜀. 별도 경고는 표시하지 않음
 
 ## Claude Code 설정 (`.claude/settings.json`, 팀 공유)

@@ -11,6 +11,7 @@ import {
   buildAuthHref,
 } from '@/lib/constants/routes'
 import { createClient } from '@/lib/supabase/client'
+import { resolveBaseOrigin } from '@/lib/url/site-url'
 import { validateDisplayName } from '@/lib/validation/display-name'
 
 type SignUpFields = {
@@ -33,7 +34,10 @@ async function requestSignUp(
   { displayName, email, password }: SignUpFields,
   nextPath: string,
 ) {
-  const redirectTo = new URL(AUTH_CONFIRM_PATH, window.location.origin)
+  const redirectTo = new URL(
+    AUTH_CONFIRM_PATH,
+    resolveBaseOrigin(window.location.origin),
+  )
   redirectTo.searchParams.set('next', nextPath)
   const { error } = await createClient().auth.signUp({
     email,
