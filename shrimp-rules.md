@@ -138,7 +138,7 @@ const msg = "오류";
 | `next`, `eslint-config-next` | 같은 메이저 버전(16)으로 함께 올린다 |
 | `@supabase/ssr`, `@supabase/supabase-js` | 버전 고정 목적이다. 올리기 전에 `npm run check`와 로그인 흐름을 확인한다 |
 | 새 라이브러리 | 추가 전에 이유와 대안을 사용자에게 설명하고 승인받는다. 승인 없이 `npm install`하지 않는다 (ask 목록) |
-| 테스트 러너 | 설정되어 있지 않다. 추가 전에 프레임워크를 사용자에게 확인받는다 |
+| 테스트 러너 | Vitest. `npm run test`로 실행한다. 다른 프레임워크 추가는 사용자에게 확인받는다 |
 | `next-themes` | 테마는 `app/layout.tsx`의 ThemeProvider(class 방식)를 통해서만 제어한다 |
 | Tailwind | v3 기준이다. v4 문법을 쓰지 않는다 |
 
