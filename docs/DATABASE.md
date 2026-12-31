@@ -531,6 +531,19 @@ ERD 해석
 | 생성 | `create_group`(주최자를 멤버로 등록), `create_event`(모임 이벤트는 모임 주최자만, 응답 행 생성 없음) | 노출 스키마 |
 | 정산 | `save_settlement`(정산·계좌·대상·금액을 한 번에 저장, 합계 검사), `set_remittance_status`(대상자는 `sent`, 주최자는 `confirmed`·`unpaid`) | 노출 스키마 |
 
+조회(select) 정책의 집합 함수 (Task 030, 마이그레이션 `20261231011316`)
+
+| 함수 | 쓰는 정책 | 같은 조건의 판별 함수 |
+|------|-----------|------------------------|
+| `private.my_group_ids()` | `groups`, `group_members` | `is_group_member` |
+| `private.my_event_ids()` | `events`, `event_responses`, `notices` | `is_event_participant` |
+| `private.my_hosted_settlement_ids()` | `settlements`, `settlement_accounts`, `settlement_items` | `is_settlement_host` |
+| `private.my_target_settlement_ids()` | `settlements`, `settlement_accounts` | `is_settlement_target` |
+
+- 판별 함수를 행마다 부르면 1,000건 규모에서 200ms를 넘어, 조회 정책은 ID 목록을 한 번만 구한다. 7.3절의 select 정책 초안은 이 방식으로 대체됐다.
+- **조회 조건이 두 곳에 있다.** 판별 함수의 조건을 바꾸면 대응하는 집합 함수도 함께 바꾼다.
+- 쓰기 정책, DB 함수, 보류 중인 카풀 정책은 판별 함수를 그대로 쓴다.
+
 공통 규칙
 
 - 모든 함수는 `security definer`와 `set search_path = ''`를 함께 쓴다. 객체는 스키마를 붙여 부른다.
