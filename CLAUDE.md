@@ -72,6 +72,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 작업 시 주의
 
+- 목록 조회는 `lib/data/read-all.ts`의 `readAllRows`로 읽고 마지막 정렬 기준에 `id`를 둘 것. API max rows(기본 1,000)를 넘으면 오류 없이 잘림
+- 조회 정책은 `private.my_*_ids` 함수를 씀. `private.is_*` 판별 함수의 조건을 바꾸면 함께 바꿀 것 (`docs/DATABASE.md` 6.5절)
 - `AGENTS.md`에 따라 Next.js 관련 코드를 쓰기 전에 `node_modules/next/dist/docs/`를 확인할 것. 설치 버전은 Next.js 16.5.3(`^16.5.3`)이며 학습 데이터의 Next.js와 API가 다를 수 있음
 - `next`와 `eslint-config-next`는 같은 메이저 버전(16)으로 맞춰져 있음. 업그레이드 시 두 패키지를 함께 올릴 것
 - `docs/guides/project-structure.md`는 `src/` 구조를, `docs/guides/nextjs-15.md`는 Next.js 15.5.3을 전제로 함. 현재 코드와 맞지 않으므로 판단은 실제 코드를 기준으로 할 것
