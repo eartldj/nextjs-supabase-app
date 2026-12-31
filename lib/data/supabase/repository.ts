@@ -8,6 +8,7 @@ import {
   GROUP_TABLE,
 } from '@/lib/constants/group-rpc'
 import { isUpcoming, toEventStatus } from '@/lib/data/derive'
+import { readAllRows } from '@/lib/data/read-all'
 import type {
   DataRepository,
   GroupDetail,
@@ -38,10 +39,12 @@ async function fetchMembers(
   supabase: ServerClient,
   groupId: string,
 ): Promise<GroupMemberView[] | null> {
-  const { data, error } = await supabase.rpc(GROUP_RPC.LIST_MEMBERS, {
-    p_group_id: groupId,
-  })
-  if (error) {
+  const { data, error } = await readAllRows((from, to) =>
+    supabase
+      .rpc(GROUP_RPC.LIST_MEMBERS, { p_group_id: groupId })
+      .range(from, to),
+  )
+  if (!data) {
     console.error(GROUP_LOG_MESSAGES.FETCH_MEMBERS, error)
     return null
   }
@@ -56,12 +59,16 @@ async function fetchGroupEvents(
   supabase: ServerClient,
   groupId: string,
 ): Promise<GroupEventItem[] | null> {
-  const { data, error } = await supabase
-    .from(GROUP_TABLE.EVENTS)
-    .select(GROUP_EVENT_COLUMNS)
-    .eq('group_id', groupId)
-    .order('starts_at', { ascending: true })
-  if (error) {
+  const { data, error } = await readAllRows((from, to) =>
+    supabase
+      .from(GROUP_TABLE.EVENTS)
+      .select(GROUP_EVENT_COLUMNS)
+      .eq('group_id', groupId)
+      .order('starts_at', { ascending: true })
+      .order('id')
+      .range(from, to),
+  )
+  if (!data) {
     console.error(GROUP_LOG_MESSAGES.FETCH_EVENTS, error)
     return null
   }

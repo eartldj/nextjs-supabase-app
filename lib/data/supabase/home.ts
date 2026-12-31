@@ -15,6 +15,7 @@ import {
   toResponseStatus,
 } from '@/lib/data/derive'
 import { toStorageImageUrl } from '@/lib/data/image-url'
+import { readAllRows } from '@/lib/data/read-all'
 import type {
   GroupSummary,
   HomeData,
@@ -29,13 +30,18 @@ async function fetchUpcoming(
   supabase: ServerClient,
   viewerId: string,
 ): Promise<HomeEventItem[] | null> {
-  const { data, error } = await supabase
-    .from(EVENT_TABLE.EVENTS)
-    .select(HOME_EVENT_SELECT)
-    .eq('event_responses.user_id', viewerId)
-    .gt('starts_at', new Date().toISOString())
-    .order('starts_at', { ascending: true })
-  if (error) {
+  const now = new Date().toISOString()
+  const { data, error } = await readAllRows((from, to) =>
+    supabase
+      .from(EVENT_TABLE.EVENTS)
+      .select(HOME_EVENT_SELECT)
+      .eq('event_responses.user_id', viewerId)
+      .gt('starts_at', now)
+      .order('starts_at', { ascending: true })
+      .order('id')
+      .range(from, to),
+  )
+  if (!data) {
     console.error(HOME_LOG_MESSAGES.FETCH_EVENTS, error)
     return null
   }
@@ -55,12 +61,16 @@ async function fetchRemitTodos(
   supabase: ServerClient,
   viewerId: string,
 ): Promise<HomeTodo[] | null> {
-  const { data, error } = await supabase
-    .from(HOME_TABLE.SETTLEMENT_ITEMS)
-    .select(HOME_REMIT_SELECT)
-    .eq('user_id', viewerId)
-    .eq('status', REMITTANCE_STATUS.UNPAID)
-  if (error) {
+  const { data, error } = await readAllRows((from, to) =>
+    supabase
+      .from(HOME_TABLE.SETTLEMENT_ITEMS)
+      .select(HOME_REMIT_SELECT)
+      .eq('user_id', viewerId)
+      .eq('status', REMITTANCE_STATUS.UNPAID)
+      .order('settlement_id')
+      .range(from, to),
+  )
+  if (!data) {
     console.error(HOME_LOG_MESSAGES.FETCH_REMIT, error)
     return null
   }
@@ -80,11 +90,15 @@ async function fetchRemitTodos(
 async function fetchGroups(
   supabase: ServerClient,
 ): Promise<GroupSummary[] | null> {
-  const { data, error } = await supabase
-    .from(GROUP_TABLE.GROUPS)
-    .select(HOME_GROUP_SELECT)
-    .order('created_at', { ascending: false })
-  if (error) {
+  const { data, error } = await readAllRows((from, to) =>
+    supabase
+      .from(GROUP_TABLE.GROUPS)
+      .select(HOME_GROUP_SELECT)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
+  if (!data) {
     console.error(HOME_LOG_MESSAGES.FETCH_GROUPS, error)
     return null
   }

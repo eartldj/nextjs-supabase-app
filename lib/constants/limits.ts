@@ -28,3 +28,9 @@ export const SETTLEMENT_TOTAL_MAX_AMOUNT = 10000000
 export const SETTLEMENT_BANK_MAX_LENGTH = 30
 export const SETTLEMENT_HOLDER_MAX_LENGTH = 50
 export const SETTLEMENT_ACCOUNT_NUMBER_PATTERN = /^[0-9-]{5,30}$/
+
+// 목록을 나눠 읽는 크기. API의 max rows(기본 1,000)보다 작아야 마지막 페이지를 알 수 있다
+export const DB_PAGE_SIZE = 500
+
+// 모임 상세의 이벤트를 한 화면에 보여 주는 개수
+export const GROUP_EVENT_PAGE_SIZE = 10

@@ -10,17 +10,22 @@ import {
   SETTLEMENT_TYPE,
   type RemittanceStatus,
 } from '@/lib/constants/status'
+import { readAllRows } from '@/lib/data/read-all'
 import type { SettlementView } from '@/lib/data/repository'
 import { createClient } from '@/lib/supabase/server'
 import { fetchAttendance } from './attendance'
 
 async function selectSettlements(eventId: string) {
   const supabase = await createClient()
-  return supabase
-    .from(SETTLEMENT_TABLE.SETTLEMENTS)
-    .select(SETTLEMENT_SELECT)
-    .eq('event_id', eventId)
-    .order('created_at', { ascending: false })
+  return readAllRows((from, to) =>
+    supabase
+      .from(SETTLEMENT_TABLE.SETTLEMENTS)
+      .select(SETTLEMENT_SELECT)
+      .eq('event_id', eventId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
 }
 
 type SettlementRecord = NonNullable<
@@ -63,7 +68,7 @@ export async function fetchSettlements(
     selectSettlements(eventId),
     fetchAttendance(eventId, null),
   ])
-  if (error || !attendance) {
+  if (!data || !attendance) {
     console.error(SETTLEMENT_LOG_MESSAGES.FETCH, error?.code)
     return null
   }
