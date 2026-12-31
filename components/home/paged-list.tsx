@@ -49,16 +49,14 @@ function Pager({ label, page, totalPages, onChange }: PagerProps) {
 export function PagedList({
   items,
   label,
+  pageSize = HOME_PAGE_SIZE,
 }: {
   items: ReactNode[]
   label: string
+  pageSize?: number
 }) {
   const [requested, setRequested] = useState(1)
-  const { visible, page, totalPages } = paginate(
-    items,
-    requested,
-    HOME_PAGE_SIZE,
-  )
+  const { visible, page, totalPages } = paginate(items, requested, pageSize)
   return (
     <>
       <ul className="flex flex-col gap-2">{visible}</ul>
