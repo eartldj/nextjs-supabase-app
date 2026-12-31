@@ -6,6 +6,7 @@ import {
 } from '@/lib/constants/auth-messages'
 import { AUTH_UPDATE_PASSWORD_PATH } from '@/lib/constants/routes'
 import { createClient } from '@/lib/supabase/client'
+import { resolveBaseOrigin } from '@/lib/url/site-url'
 
 // 비밀번호 재설정 요청. 가입 여부와 관계없이 같은 안내를 보여 준다.
 export function useForgotPasswordForm() {
@@ -21,7 +22,7 @@ export function useForgotPasswordForm() {
     try {
       const { error: resetError } =
         await createClient().auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}${AUTH_UPDATE_PASSWORD_PATH}`,
+          redirectTo: `${resolveBaseOrigin(window.location.origin)}${AUTH_UPDATE_PASSWORD_PATH}`,
         })
       if (resetError) throw resetError
       setIsSent(true)

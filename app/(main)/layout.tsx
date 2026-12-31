@@ -8,11 +8,18 @@ import {
   APP_FRAME_CLASS,
   PAGE_CONTENT_WITH_BOTTOM_NAV_CLASS,
 } from '@/lib/constants/layout'
-import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/constants/site'
+import {
+  LOCAL_SITE_URL,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+} from '@/lib/constants/site'
+import { SITE_URL } from '@/lib/url/site-url'
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : 'http://localhost:3000'
+// VERCEL_URL은 배포마다 바뀌므로 운영 도메인 변수를 쓴다
+const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : LOCAL_SITE_URL
+const defaultUrl = SITE_URL || vercelUrl
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
